@@ -1,0 +1,31 @@
+{
+  "schema": "legacy-runtime.manifest/v1",
+  "runtime": {
+    "name": "runtime-v1-prototype",
+    "bootOrder": "manifest",
+    "strict": false
+  },
+  "modules": [
+    {
+      "id": "core.manifest",
+      "entry": "./modules/manifest.js",
+      "version": "0.1.0",
+      "provides": ["manifest.read"]
+    },
+    {
+      "id": "core.arch",
+      "entry": "./modules/arch.js",
+      "version": "0.1.0",
+      "provides": ["arch.detect", "arch.wordsize"]
+    },
+    {
+      "id": "core.linker",
+      "entry": "./modules/linker.js",
+      "version": "0.1.0",
+      "requires": ["manifest.read", "arch.detect"],
+      "provides": ["module.link"]
+    }
+  ],
+  "targets": ["x86_64-linux", "armv6-linux"],
+  "notes": "prototype manifest - no dependency resolution, boot order is array order"
+}

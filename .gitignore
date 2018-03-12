@@ -1,0 +1,17 @@
+# editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# node
+node_modules/
+npm-debug.log
+
+# build output
+dist/
+build/
+*.o
+*.obj
+*.exe
+legacy/bin/
