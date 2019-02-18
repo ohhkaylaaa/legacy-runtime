@@ -1,0 +1,59 @@
+(* Legacy Runtime manifest grammar - experiments/parser/grammar.ebnf
+   February 2019. This file is normative: when parser.js disagrees,
+   parser.js is wrong. (parser.js is frequently wrong.) *)
+
+manifest    = { directive | module | rule } .
+
+directive   = "schema" ":" string ";"
+            | "target" ":" target-list ";"
+            | "strict" ":" boolean ";"
+            .
+
+target-list = "[" [ target { "," target } ] "]" .
+target      = ident { "." ident } .          (* e.g. x86_64.linux *)
+
+module      = "module" ident [ version ] "{" { field } "}" .
+version     = number { "." number } [ channel ] .
+channel     = "-" ident { "." ident } .      (* -rc.1, -beta.3 *)
+
+field       = "entry"    ":" string ";"
+            | "version"  ":" version ";"
+            | "provides" ":" string-list ";"
+            | "requires" ":" string-list ";"
+            | "when"     ":" expression ";"
+            | "flags"    ":" string-list ";"
+            | "note"     ":" string ";"
+            .
+
+string-list = "[" [ string { "," string } ] "]" .
+
+(* Rules express conditional inclusion: a module is only linked when the
+   rule's expression evaluates true against the active target profile. *)
+rule        = "rule" ident "when" expression "{" { module } "}" .
+
+expression  = or-expr .
+or-expr     = and-expr { "||" and-expr } .
+and-expr    = not-expr { "&&" not-expr } .
+not-expr    = [ "!" ] primary .
+primary     = "(" expression ")"
+            | comparison
+            | boolean
+            | ident                        (* bare flag: true when set *)
+            .
+comparison  = operand relop operand .
+relop       = "==" | "!=" | "~=" | ">" | "<" | ">=" | "<=" .
+operand     = string | number | ident { "." ident } .
+
+boolean     = "true" | "false" .
+
+(* Lexical elements *)
+
+ident       = letter { letter | digit | "_" | "-" } .
+number      = digit { digit } [ "." digit { digit } ] .
+string      = '"' { char | escape } '"' .
+escape      = "\\" ( '"' | "\\" | "n" | "t" ) .
+comment     = "//" { any-char } newline
+            | "(*" { any-char | comment } "*)" .   (* nested, parser strips *)
+boolean     = "true" | "false" .
+letter      = "A".."Z" | "a".."z" | "_" .
+digit       = "0".."9" .
