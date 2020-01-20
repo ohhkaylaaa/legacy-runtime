@@ -6,11 +6,13 @@ exactly once so far — see below.
 
 ## Layout
 
-| path                | contents                                             |
-|---------------------|------------------------------------------------------|
-| `include/runtime.h` | module records, boot stages, diagnostics             |
-| `core/runtime.cpp`  | boot loop: load → validate → link → start            |
-| `tests/`            | assert-based tests, run by `make test`               |
+| path                   | contents                                             |
+|------------------------|------------------------------------------------------|
+| `include/runtime.h`    | module records, boot stages, diagnostics             |
+| `include/registry.hpp` | module registry + dependency resolution (Jan 2020)   |
+| `core/runtime.cpp`     | boot loop: load → validate → link → start            |
+| `core/registry.cpp`    | registry implementation, cycle detection             |
+| `tests/`               | assert-based tests, run by `make test`               |
 
 ## Building
 
@@ -26,8 +28,10 @@ Requires a C++11 compiler. Last exercised on g++ 9.
 Modules are registered manually by the caller, in boot order. There is no
 manifest loader in this tree yet — the parser experiment in
 `experiments/parser/` is supposed to produce the records that eventually
-get fed to `Runtime::register_module`.
+get fed to `ModuleRegistry::register_module`.
 
-Requirements are matched against `provides` strings only. Requiring a
-module by id is not possible here; it is the main thing the registry work
-is supposed to fix.
+The registry resolves requirements against module ids *and* provided
+symbols, computes a dependencies-first boot order, and rejects cycles.
+Runtime 0.3 behavior (requirements matched against `provides` only, no
+cycle detection) lives on in the `Runtime` class for compatibility; new
+code goes through the registry.

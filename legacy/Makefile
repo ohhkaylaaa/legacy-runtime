@@ -1,13 +1,14 @@
-# Legacy Runtime - legacy C++ build (0.3.x era).
+# Legacy Runtime - legacy C++ build (0.3.x era onward).
 #
 # C++11, no external dependencies.
 #
-#   make          build bin/legacy-runtime-test
-#   make test     build and run it
+#   make          build every test binary
+#   make test     build and run them all
 #   make clean
 #
-# Sources are listed explicitly; new translation units get appended to SRC
-# and headers to HDRS.
+# Two binaries instead of one: test_runtime.cpp predates the registry and
+# keeps its own main(). Appending new test files here is the supported
+# way to grow the suite.
 #
 # -Werror is deliberate: the field builds used it, and it caught two
 # linker-stage bugs in 2019 that would have been silent otherwise.
@@ -16,23 +17,25 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -Werror -Iinclude -O2
 LDFLAGS  ?=
 
-SRC      := core/runtime.cpp
-HDRS     := include/runtime.h
-TEST_BIN := bin/legacy-runtime-test
-TEST_SRC := tests/test_runtime.cpp
+HDRS     := $(wildcard include/*.h) $(wildcard include/*.hpp)
+BINS     := bin/runtime-test bin/registry-test
 
 .PHONY: all test clean
 
-all: $(TEST_BIN)
+all: $(BINS)
 
 bin:
 	mkdir -p bin
 
-$(TEST_BIN): $(SRC) $(TEST_SRC) $(HDRS) | bin
-	$(CXX) $(CXXFLAGS) -o $@ $(SRC) $(TEST_SRC) $(LDFLAGS)
+bin/runtime-test: core/runtime.cpp tests/test_runtime.cpp $(HDRS) | bin
+	$(CXX) $(CXXFLAGS) -o $@ core/runtime.cpp tests/test_runtime.cpp $(LDFLAGS)
 
-test: $(TEST_BIN)
-	./$(TEST_BIN)
+bin/registry-test: core/registry.cpp core/runtime.cpp tests/test_registry.cpp $(HDRS) | bin
+	$(CXX) $(CXXFLAGS) -o $@ core/registry.cpp core/runtime.cpp tests/test_registry.cpp $(LDFLAGS)
+
+test: $(BINS)
+	./bin/runtime-test
+	./bin/registry-test
 
 clean:
 	rm -rf bin
