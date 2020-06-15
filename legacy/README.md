@@ -10,8 +10,10 @@ exactly once so far — see below.
 |------------------------|------------------------------------------------------|
 | `include/runtime.h`    | module records, boot stages, diagnostics             |
 | `include/registry.hpp` | module registry + dependency resolution (Jan 2020)   |
+| `include/architecture.hpp` | target profiles, ABI, legacy key mapping (Jun 2020) |
 | `core/runtime.cpp`     | boot loop: load → validate → link → start            |
 | `core/registry.cpp`    | registry implementation, cycle detection             |
+| `core/architecture.cpp`| profile table, namespace mapping                    |
 | `tests/`               | assert-based tests, run by `make test`               |
 
 ## Building

@@ -30,8 +30,8 @@ bin:
 bin/runtime-test: core/runtime.cpp tests/test_runtime.cpp $(HDRS) | bin
 	$(CXX) $(CXXFLAGS) -o $@ core/runtime.cpp tests/test_runtime.cpp $(LDFLAGS)
 
-bin/registry-test: core/registry.cpp core/runtime.cpp tests/test_registry.cpp $(HDRS) | bin
-	$(CXX) $(CXXFLAGS) -o $@ core/registry.cpp core/runtime.cpp tests/test_registry.cpp $(LDFLAGS)
+bin/registry-test: core/registry.cpp core/architecture.cpp core/runtime.cpp tests/test_registry.cpp $(HDRS) | bin
+	$(CXX) $(CXXFLAGS) -o $@ core/registry.cpp core/architecture.cpp core/runtime.cpp tests/test_registry.cpp $(LDFLAGS)
 
 test: $(BINS)
 	./bin/runtime-test
