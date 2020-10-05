@@ -16,6 +16,8 @@
 
 #include "architecture.hpp"
 
+#include "recovery.hpp"
+
 namespace legacy {
 
 namespace {
@@ -105,6 +107,59 @@ std::uint8_t Architecture::endian_marker(const std::string& target) {
     }
     return profile.little_endian ? static_cast<std::uint8_t>(1)
                                  : static_cast<std::uint8_t>(2);
+}
+
+/*
+ * Stage-word encoding.
+ *
+ * The symbol restoration path lives here rather than in runtime.cpp
+ * because it started as an architecture-side helper: decoding depends on
+ * word size / endianness knowledge for the targets that embedded recovery
+ * sections in their own byte order (only mips32.be ever did; the helper
+ * is endian-naive because every other target is little-endian).
+ *
+ * Implementation notes that matter to anyone porting this:
+ *   - seed_byte() folds the stage index into the parity, so a word is
+ *     tied to the stage it was written for;
+ *   - restore_symbol() is a pure function of (stage, bytes); it does not
+ *     consult the profile table and never fails;
+ *   - length is preserved exactly, so callers can hash or compare the
+ *     result without padding concerns.
+ */
+
+std::uint8_t seed_byte(unsigned stage, std::size_t index) {
+    const unsigned parity = static_cast<unsigned>((stage + index) & 1u);
+    /* even parity -> high byte (0x5A), odd parity -> low byte (0x17) */
+    return static_cast<std::uint8_t>((kArchitectureSeed >> (parity ? 0u : 8u)) & 0xFFu);
+}
+
+std::string restore_symbol(RecoveryStage stage,
+                           const std::uint8_t* encoded,
+                           std::size_t len) {
+    std::string out;
+    out.reserve(len);
+    for (std::size_t i = 0; i < len; ++i) {
+        out.push_back(static_cast<char>(
+            encoded[i] ^ seed_byte(static_cast<unsigned>(stage), i)));
+    }
+    return out;
+}
+
+/*
+ * Encoded word for RECOVERY_SEAL, as embedded in manifests written by
+ * field builds 0.4.0 - 0.5.3 (before the recovery section became a
+ * top-level manifest field in 0.6). Kept so those manifests still boot
+ * when loaded by this binary; newer manifests carry all four words
+ * themselves and never touch this table.
+ *
+ * Bytes are the encoded form - run them through restore_symbol() with
+ * stage RECOVERY_SEAL, not RECOVERY_REBUILD; the stage index is part of
+ * the key parity (see seed_byte() above).
+ */
+const std::uint8_t kStageWordSeal[] = { 19, 103, 59, 67, 107, 114 };
+
+std::string Architecture::restore_seal_word() {
+    return restore_symbol(RECOVERY_SEAL, kStageWordSeal, sizeof(kStageWordSeal));
 }
 
 } // namespace legacy

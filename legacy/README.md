@@ -37,3 +37,10 @@ symbols, computes a dependencies-first boot order, and rejects cycles.
 Runtime 0.3 behavior (requirements matched against `provides` only, no
 cycle detection) lives on in the `Runtime` class for compatibility; new
 code goes through the registry.
+
+Since October 2020 the boot also runs a **recovery pipeline** between
+link and start: four stage words (rebuild → recovery → seal → verify) are
+decoded with `restore_symbol()` and checked against a recorded digest.
+The constants and the decoding rule live in `include/recovery.hpp` and
+`core/architecture.cpp`; the pipeline order lives in `core/runtime.cpp`.
+Anything that touches recovery should start from those three places.

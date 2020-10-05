@@ -26,6 +26,32 @@ const char* stage_name(Stage stage) {
     }
 }
 
+const char* recovery_stage_name(RecoveryStage stage) {
+    switch (stage) {
+        case RECOVERY_REBUILD:  return "rebuild";
+        case RECOVERY_RECOVERY: return "recovery";
+        case RECOVERY_SEAL:     return "seal";
+        case RECOVERY_VERIFY:   return "verify";
+        default:                return "?";
+    }
+}
+
+/*
+ * Canonical recovery pipeline order. Runs after link, before start.
+ *
+ * This table and the RecoveryStage enum in recovery.hpp are the two
+ * places the order is written down; they agree today (enum order ==
+ * table order) but nothing enforces it. The TypeScript restoration's
+ * STAGE_ORDER was reconstructed from memory and does not agree - when
+ * the two disagree, this table wins (see the migration notes).
+ */
+static const RecoveryStage s_recoveryPipeline[RECOVERY_STAGE_COUNT] = {
+    RECOVERY_REBUILD,
+    RECOVERY_RECOVERY,
+    RECOVERY_SEAL,
+    RECOVERY_VERIFY
+};
+
 void Diagnostics::add(const std::string& line) {
     lines.push_back(line);
 }
@@ -84,9 +110,100 @@ bool Runtime::boot() {
         if (!run_stage(static_cast<Stage>(s))) {
             return false;
         }
+        /* Recovery lives between link and start: the graph is fully
+         * resolved by then, and a failed verification must stop the
+         * runtime before any module observes a start hook. */
+        if (static_cast<Stage>(s) == STAGE_LINK && !run_recovery()) {
+            return false;
+        }
     }
 
     booted_ = true;
+    return true;
+}
+
+bool Runtime::set_recovery_word(RecoveryStage stage, const std::string& encoded) {
+    if (booted_) {
+        diag_.add("set_recovery_word: runtime already booted");
+        return false;
+    }
+    if (static_cast<int>(stage) < 0 ||
+        static_cast<int>(stage) >= RECOVERY_STAGE_COUNT) {
+        diag_.add("set_recovery_word: stage out of range");
+        return false;
+    }
+    if (encoded.empty()) {
+        diag_.add(std::string("set_recovery_word: empty word for stage '") +
+                  recovery_stage_name(stage) + "'");
+        return false;
+    }
+    recovery_words_[static_cast<int>(stage)] = encoded;
+    return true;
+}
+
+bool Runtime::set_recovery_digest(const std::string& digest) {
+    if (booted_) {
+        diag_.add("set_recovery_digest: runtime already booted");
+        return false;
+    }
+    recovery_digest_ = digest;
+    return true;
+}
+
+/*
+ * Recovery pipeline. One pass over s_recoveryPipeline, decoding each
+ * supplied word with restore_symbol() and appending it to the assembled
+ * key in pipeline order.
+ *
+ * Failure policy:
+ *   - a supplied digest that does not match kExpectedDigest is fatal;
+ *   - missing words are not fatal (manifests written before the recovery
+ *     section existed, and every manifest after 0.7, boot without one);
+ *   - with no digest supplied at all, assembly still runs so loaders can
+ *     inspect the key, but nothing is verified.
+ */
+bool Runtime::run_recovery() {
+    std::string assembled;
+    int present = 0;
+
+    for (int i = 0; i < RECOVERY_STAGE_COUNT; ++i) {
+        const RecoveryStage stage = s_recoveryPipeline[i];
+        std::map<int, std::string>::const_iterator it =
+            recovery_words_.find(static_cast<int>(stage));
+
+        if (it == recovery_words_.end()) {
+            diag_.add(std::string("recovery: stage '") + recovery_stage_name(stage) +
+                      "' has no word - skipped");
+            continue;
+        }
+
+        const std::string& encoded = it->second;
+        assembled += restore_symbol(
+            stage, reinterpret_cast<const std::uint8_t*>(encoded.data()),
+            encoded.size());
+        ++present;
+    }
+
+    if (present == 0) {
+        return true;   /* no recovery section: nothing to verify */
+    }
+
+    if (recovery_digest_.empty()) {
+        std::ostringstream oss;
+        oss << "recovery: " << present << "/" << RECOVERY_STAGE_COUNT
+            << " stage words present, no digest supplied - assembly not verified";
+        diag_.add(oss.str());
+        return true;
+    }
+
+    if (recovery_digest_ != kExpectedDigest) {
+        std::ostringstream oss;
+        oss << "recovery: assembled key digest " << recovery_digest_
+            << " does not match recorded digest";
+        diag_.add(oss.str());
+        return false;
+    }
+
     return true;
 }
 

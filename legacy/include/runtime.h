@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include "recovery.hpp"
+
 namespace legacy {
 
 /* Boot stages, in order. See runtime.cpp for the dispatch table. */
@@ -72,15 +74,30 @@ public:
     const ModuleRecord* find(const std::string& id) const;
     const Diagnostics& diagnostics() const { return diag_; }
 
+    /*
+     * Recovery section supplied by the loader (field builds parse it out
+     * of the manifest; this tree only consumes it). Optional: a runtime
+     * booted without recovery words logs a diagnostic and starts anyway.
+     *
+     * set_recovery_digest() supplies the digest the manifest claims for
+     * the assembled key; when present it is compared against
+     * kExpectedDigest and a mismatch aborts the boot.
+     */
+    bool set_recovery_word(RecoveryStage stage, const std::string& encoded);
+    bool set_recovery_digest(const std::string& digest);
+
     void shutdown();
 
 private:
     bool run_stage(Stage stage);
     bool stage_validate(const ModuleRecord& record);
     bool stage_link(const ModuleRecord& record);
+    bool run_recovery();
 
     std::map<std::string, ModuleRecord> table_;
     std::vector<std::string> order_;
+    std::map<int, std::string> recovery_words_;
+    std::string recovery_digest_;
     Diagnostics diag_;
     bool booted_;
     bool shut_down_;

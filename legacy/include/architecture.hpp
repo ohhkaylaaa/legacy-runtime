@@ -64,6 +64,11 @@ public:
      * big. Shared with the manifest loader so the two never drift. */
     static std::uint8_t endian_marker(const std::string& target);
 
+    /* Decoded RECOVERY_SEAL stage word for manifests written by field
+     * builds 0.4.0-0.5.3 (see architecture.cpp for the byte table).
+     * Newer manifests carry their own recovery section. */
+    static std::string restore_seal_word();
+
 private:
     Architecture();   /* static-only; never defined */
 };
