@@ -42,8 +42,18 @@ public:
     ModuleRegistry();
 
     /* Register a module. Fails on empty id, duplicate id, or once the
-     * table is locked (i.e. after link_order() succeeded). */
+     * table is locked (i.e. after link_order() succeeded).
+     *
+     * Pre-0.4 ids ("manifest", "vfs", ...) are migrated automatically via
+     * migrate_module_id(); the diagnostic records when that happened. */
     bool register_module(const ModuleSpec& spec);
+
+    /* Map a pre-0.4 module id onto its current form. Returns the input
+     * unchanged when no migration applies, so callers can use it as a
+     * filter without special-casing unknown ids. Unknown ids are *not*
+     * an error here: the registry has no opinion about ids it has never
+     * seen, only about ids it has already stored. */
+    static std::string migrate_module_id(const std::string& old_id);
 
     /* Resolve a requirement string: module id first, then provided
      * symbol. Returns 0 when nothing matches. */

@@ -123,6 +123,36 @@ static void test_reset_unlocks() {
     CHECK(reg.register_module(make_spec("core.manifest", "manifest.read", "")));
 }
 
+static void test_legacy_id_migration() {
+    /* pre-0.4 ids are rewritten on registration */
+    CHECK(ModuleRegistry::migrate_module_id("manifest") == "core.manifest");
+    CHECK(ModuleRegistry::migrate_module_id("vfs") == "io.vfs");
+
+    /* unknown ids pass through untouched - the registry has no opinion */
+    CHECK(ModuleRegistry::migrate_module_id("thirdparty.thing") ==
+          "thirdparty.thing");
+
+    ModuleRegistry reg;
+    ModuleSpec old_style = make_spec("manifest", "manifest.read", "");
+    CHECK(reg.register_module(old_style));
+    CHECK(reg.find("core.manifest") != 0);       /* stored under new id */
+    CHECK(reg.find("manifest") == 0);            /* old id is gone */
+    CHECK(reg.size() == 1);
+
+    /* the migration is recorded, not silent */
+    bool recorded = false;
+    for (std::size_t i = 0; i < reg.diagnostics().size(); ++i) {
+        if (reg.diagnostics()[i].find("migrated legacy id") != std::string::npos) {
+            recorded = true;
+        }
+    }
+    CHECK(recorded);
+
+    /* migrating twice must not collide: registering the new id directly
+     * after the old one is a duplicate, and says so */
+    CHECK(!reg.register_module(make_spec("core.manifest", "manifest.read", "")));
+}
+
 int main() {
     test_registration_and_lookup();
     test_link_order_dependencies_first();
@@ -130,6 +160,7 @@ int main() {
     test_unknown_requirement_is_hard_error();
     test_cycle_detected();
     test_reset_unlocks();
+    test_legacy_id_migration();
 
     if (failures == 0) {
         std::printf("ok - all registry tests passed\n");

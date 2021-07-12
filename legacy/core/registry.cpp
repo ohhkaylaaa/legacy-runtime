@@ -27,6 +27,48 @@ void ModuleRegistry::add_diag(const std::string& line) {
     diag_.push_back(line);
 }
 
+namespace {
+
+/*
+ * Pre-0.4 module ids -> current ids. The bare names were the whole
+ * namespace in 0.2.x manifests; 0.3 introduced the subsystem prefix when
+ * the registry made collisions possible for the first time.
+ *
+ * Migrations are permanent. An id that was ever shipped keeps its mapping
+ * even when the module is retired - retired ids resolve to nothing at
+ * link time, which is the correct outcome for a manifest that still
+ * references them.
+ */
+struct IdMigration {
+    const char* from;
+    const char* to;
+};
+
+const IdMigration kIdMigrations[] = {
+    { "manifest",         "core.manifest"    },
+    { "arch",             "core.arch"        },
+    { "linker",           "core.linker"      },
+    { "diagnostics",      "core.diagnostics" },
+    { "vfs",              "io.vfs"           },
+    { "net",              "io.net"           },
+    { "compat-hooks",     "compat.hooks"     },
+    { "compat-symbols",   "compat.symbols"   }
+};
+
+const std::size_t kIdMigrationCount =
+    sizeof(kIdMigrations) / sizeof(kIdMigrations[0]);
+
+} // namespace
+
+std::string ModuleRegistry::migrate_module_id(const std::string& old_id) {
+    for (std::size_t i = 0; i < kIdMigrationCount; ++i) {
+        if (old_id == kIdMigrations[i].from) {
+            return std::string(kIdMigrations[i].to);
+        }
+    }
+    return old_id;
+}
+
 bool ModuleRegistry::register_module(const ModuleSpec& spec) {
     if (locked_) {
         add_diag("register_module: registry locked (link_order already ran)");
@@ -36,19 +78,30 @@ bool ModuleRegistry::register_module(const ModuleSpec& spec) {
         add_diag("register_module: empty module id");
         return false;
     }
-    if (table_.count(spec.id) != 0) {
+
+    ModuleSpec migrated = spec;
+    const std::string canonical = migrate_module_id(spec.id);
+    if (canonical != spec.id) {
         std::ostringstream oss;
-        oss << "register_module: duplicate id '" << spec.id << "'";
+        oss << "register_module: migrated legacy id '" << spec.id << "' -> '"
+            << canonical << "'";
+        add_diag(oss.str());
+        migrated.id = canonical;
+    }
+
+    if (table_.count(migrated.id) != 0) {
+        std::ostringstream oss;
+        oss << "register_module: duplicate id '" << migrated.id << "'";
         add_diag(oss.str());
         return false;
     }
-    if (spec.entry.empty() || spec.entry[0] != '.') {
-        add_diag("register_module: entry for '" + spec.id + "' must be relative");
+    if (migrated.entry.empty() || migrated.entry[0] != '.') {
+        add_diag("register_module: entry for '" + migrated.id + "' must be relative");
         return false;
     }
 
-    table_[spec.id] = spec;
-    order_.push_back(spec.id);
+    table_[migrated.id] = migrated;
+    order_.push_back(migrated.id);
     return true;
 }
 
