@@ -1,0 +1,31 @@
+{
+  "name": "legacy-runtime",
+  "version": "0.6.0-dev.0",
+  "description": "An experimental runtime environment focused on modular execution, architecture abstraction, and compatibility restoration.",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=16"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.0",
+    "typescript": "^4.9.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://example.invalid/legacy-runtime.git"
+  },
+  "keywords": [
+    "runtime",
+    "restoration",
+    "compatibility",
+    "legacy"
+  ]
+}
