@@ -59,7 +59,8 @@ function describe(tok: Token): string {
 
 class Parser {
   private index = 0;
-  private readonly diagnostics: Diagnostic[] = [];
+  /** Read by parse() to merge with lexer diagnostics. */
+  readonly diagnostics: Diagnostic[] = [];
 
   constructor(
     private readonly tokens: Token[],

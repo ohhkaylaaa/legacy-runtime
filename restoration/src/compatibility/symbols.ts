@@ -117,9 +117,20 @@ export function demangle(symbol: string): string {
     return parts.join("::");
   }
   if (symbol.startsWith("_Z")) {
-    // top-level name: strip the prefix, stop at the first terminator we
-    // understand (plain identifier up to 'E' or the whole remainder)
+    // top-level name: length-prefixed component first ("_Z3foov" -> "foo"),
+    // then the nested-name terminator fallback. Template parameters and
+    // substitution bytes are not handled (D-311) - they pass through.
     const body = symbol.slice(2);
+    if (body.charAt(0) >= "0" && body.charAt(0) <= "9") {
+      let i = 0;
+      let len = 0;
+      while (i < body.length && body.charAt(i) >= "0" && body.charAt(i) <= "9") {
+        len = len * 10 + (body.charCodeAt(i) - 48);
+        i++;
+      }
+      if (len > 0 && i + len <= body.length) return body.slice(i, i + len);
+      return symbol;
+    }
     const end = body.indexOf("E");
     return end === -1 ? body : body.slice(0, end);
   }
