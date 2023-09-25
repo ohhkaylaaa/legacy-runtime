@@ -23,10 +23,11 @@
  *          nothing else. Vendor-prefixed symbols, template parameters,
  *          and substitution bytes all pass through unchanged.
  *
- *   D-312  the `verify` row lives here but nothing in this tree reads
- *          it: the recovery path was split before recovery.ts existed
- *          and the two sides never met. Ownership of this row is an open
- *          question in reports/port-status-2023-01.md.
+ *   D-312  the `verify` row was stored here with no reader anywhere in
+ *          the tree; after the 2023-09 rotation incident it moved to the
+ *          packaged recovery log (see reports/fragment-relocation-2023-09.md,
+ *          which closes this defect). The row below is now "--" like the
+ *          other rows this module does not own.
  */
 
 /**
@@ -65,7 +66,7 @@ export const STAGE_WORD_TABLE: Record<StageName, string> = {
   rebuild: "--", // owned by internal/recovery.ts
   recovery: "24 39 26 2f 65 6e", // owned here
   seal: "--", // never ported: legacy/core/architecture.cpp
-  verify: "65 34 7e 39 76 13", // owned here (see D-312 below)
+  verify: "--", // relocated to the recovery log (2023-09), D-312 closed
 };
 
 /**

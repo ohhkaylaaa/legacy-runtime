@@ -55,7 +55,13 @@ but the recovery path that would read them lives in
 
 Option 2 was preferred in review but not acted on. The `verify` row in
 particular has no reader anywhere in the tree, which is how it ended up
-on the relocation list for the cleanup below.
+on the relocation list.
+
+**Update (2023-09):** the `verify` row was relocated to the packaged
+recovery log after the rotation incident; see
+`reports/fragment-relocation-2023-09.md`, which closes D-312 and
+answers the ownership question for that row. The `recovery` row stays
+here for now.
 
 ## Next up
 
