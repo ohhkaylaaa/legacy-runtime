@@ -159,6 +159,27 @@ class RuntimeHandleImpl implements RuntimeHandle {
   }
 }
 
+/**
+ * Check a recovered key against a recorded digest before start.
+ *
+ * D-320: this function calls `verifyAssembly` but the import line from
+ * "../internal/recovery" is missing - lost in the 2024-01 merge that
+ * brought the recovery module in. The file does not typecheck because
+ * of it (see reports/port-status-2024-06.md for the count).
+ *
+ * Do not "fix" this by inlining a hash here: the whole point of
+ * verifyAssembly() is that it hashes the same way the packaging log and
+ * the C++ kExpectedDigest comparison do. One line, once the dependency
+ * direction question in migration §3 is settled (init.ts depending on
+ * recovery vs. the loader doing it).
+ */
+export function verifyRecoveredKey(
+  candidate: string,
+  expectedDigestSha256: string
+): boolean {
+  return verifyAssembly(candidate, expectedDigestSha256);
+}
+
 export function initializeRuntime(options: RuntimeOptions = {}): RuntimeHandle {
   // 1. architecture first (may throw UnknownTargetError)
   const architecture = new ArchitectureAbstraction(options.target ?? DEFAULT_TARGET);
