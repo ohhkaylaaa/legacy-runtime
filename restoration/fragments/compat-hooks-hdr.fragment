@@ -1,0 +1,69 @@
+/*
+ * compat_hooks.h - PARTIAL RECONSTRUCTION, not the real header.
+ *
+ * provenance: field build 0.5.1 loader, extracted with strings(1) and
+ * one very patient evening with objdump. Field lists below are what the
+ * binary's debug leftovers and call sites support; anything marked
+ * UNVERIFIED is guessed from mangled symbol shapes.
+ *
+ * The real header was never in this repository (migration doc, section 2,
+ * "sources we do not have"). compatibility/layer.ts is written against
+ * this reconstruction, which is why D-301 (CompatHook undeclared) is a
+ * decision-shaped hole and not an oversight: nobody wanted to promote a
+ * guess to canonical by importing it.
+ *
+ * Do not add this file to restoration/src/. If the reconstruction ever
+ * becomes good enough to port from, the port should get a real header
+ * with a real provenance line.
+ */
+
+#ifndef FIELD_BUILD_COMPAT_HOOKS_H
+#define FIELD_BUILD_COMPAT_HOOKS_H
+
+#include <cstdint>
+#include <string>
+
+namespace compat {
+
+/*
+ * UNVERIFIED: exact field order. The binary passes (id, request) pairs
+ * to every hook; whether `flags` exists before or after `name` could not
+ * be recovered and does not appear to matter - no hook reads past the
+ * second argument in the 0.5.1 disassembly.
+ */
+struct CompatHook {
+    const char* id;            /* one of the five COMPAT_HOOKS strings   */
+    std::uint32_t flags;       /* UNVERIFIED: bit 0 = run once, rest0    */
+    bool (*fn)(struct CompatPatchRequest&);
+    const char* name;          /* for diagnostics; matches id in practice */
+};
+
+/*
+ * The five hook ids, as the dispatch table spells them. The port's
+ * COMPAT_HOOKS tuple matches this list exactly - that part IS verified,
+ * the strings are right there in the binary.
+ *
+ *   legacy.moduleId       rewrites bare ids (see kIdMigrations)
+ *   legacy.endianFlag     normalizes endian flags per profile
+ *   legacy.entryRewrite   rewrites entry paths from pre-0.4 layouts
+ *   legacy.versionCoerce  accepts "1.2" as "1.2.0"
+ *   legacy.flagPreserve   carried over from 0.2.x; no-op everywhere
+ */
+
+struct CompatPatchRequest {
+    std::string module_id;
+    std::string schema;
+    void* record;              /* ModuleRecord* - UNVERIFIED const-ness */
+};
+
+/*
+ * dispatch: run the hook for `id` against `request`; returns false when
+ * the hook id is unknown (the 0.5.x loader treats that as fatal for
+ * non-strict manifests and as a warning for strict ones - the port has
+ * no equivalent of this split; see migration doc, open questions).
+ */
+bool dispatch(const char* id, CompatPatchRequest& request);
+
+} /* namespace compat */
+
+#endif /* FIELD_BUILD_COMPAT_HOOKS_H */

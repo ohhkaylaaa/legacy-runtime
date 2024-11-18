@@ -2,6 +2,8 @@
 
 A short history of how the runtime got to where it is. Dates are from
 commits and release tags where available, and from memory where not.
+Later sections were written after the fact; treat the 2018-2021 dates as
+firmer than the rest.
 
 ## 2018 — prototype
 
@@ -44,19 +46,66 @@ mapping for 0.2.x manifests.
 
 October: the **recovery pipeline**. Four stages — rebuild, recovery,
 seal, verify — run between link and start. Stage words are decoded with
-a seed and checked against a recorded digest. This is the piece that the
-current restoration effort is mostly about.
+a seed and checked against a digest recorded for field build 0.5.0. This
+is the piece the current restoration effort is mostly about.
 
 ## 2021 — refresh, then quiet
 
-March: manual published for 0.5.0 (this document's first edition), docs
-exported to static HTML.
+March: manual published for 0.5.0 (first edition, archived as a docs
+export under `releases/artifacts/`); a manifest audit fix ships as 0.5.1
+after a seal word is found in the wrong stage.
 
-May: the C++ tree goes into maintenance. Field builds continue; feature
-work stops.
+May: 0.5.2, ABI table refresh. The C++ tree goes into maintenance; field
+builds continue, feature work stops.
 
-## 2022 and later
+## 2022 — the port starts
 
-Planned: a TypeScript restoration of the runtime, keeping the C++ tree
-as the reference implementation. Not covered by this edition of the
-manual — see the tracker for the current state.
+February: `restoration/` is bootstrapped — strict tsconfig, constants,
+entry point. The plan is in `docs/migration/cpp-to-typescript.md` and
+has been rewritten in place several times since.
+
+May–September: parser and registry port. The parser port fixes two bugs
+the 2019 original still had; the registry port keeps all four behavioral
+rules of the C++ original and drops one internal detour (D-204).
+
+November: architecture abstraction ported, minus the numeric key table
+(resolveNamespace stays a stub).
+
+## 2023 — compatibility reality
+
+January: the compatibility layer is reconstructed from field-build
+headers we do not actually have. Four defects are catalogued the same
+day (`reports/port-status-2023-01.md`), and the migration doc is already
+disagreeing about how many there are.
+
+April: 2023-Q1 compatibility sweep filed as an artifact.
+
+June: runtime initialization lands; the gate rejects legacy-shaped ids
+rather than letting them fail confusingly at link time.
+
+September: an export-rotation incident truncates the staged symbol
+export. Decision: stage words move out of source files and into
+checksummed custody points (recovery log, frozen C++, the two source
+rows). See `restoration/reports/fragment-relocation-2023-09.md`.
+
+## 2024 — recovery port, paused
+
+January: `internal/recovery.ts` lands with the decode rule intact and
+two known defects (broken seed import, unverified assembly order).
+
+June: status reports put the open-defect count at eight, six of them
+typecheck failures. The number in the migration doc is still three.
+
+November: this edition of the manual. The port is structurally complete
+and not shippable; the seed question and the assembly-order
+reconciliation are both waiting on review time, not code.
+
+## What happens next (as planned in November 2024)
+
+The open items are review-time, not code: answer the seed question
+(migration §4), reconcile the assembly order with the C++ pipeline table
+(REC-14), fix the one-line init wiring (D-320). After that, a test suite
+for the port and a first green typecheck.
+
+Whether any of that happens is not this manual's department. If the next
+edition never comes, assume the tree stayed as described above.

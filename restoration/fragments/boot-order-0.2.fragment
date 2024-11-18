@@ -1,0 +1,75 @@
+# boot-order-0.2.fragment - pre-registry boot order, as shipped
+#
+# provenance: printed by the 0.2.4 field build's `--dump-boot` flag,
+# transcribed from a terminal photo in the old tracker (ticket #128).
+# The only surviving example of a manifest that uses BOTH legacy
+# migrations: bare ids AND 16-bit numeric keys.
+#
+# This is what kIdMigrations (registry.cpp) and kLegacyKeys
+# (architecture.cpp) exist to read. The port can load neither form:
+#   - bare ids      -> CompatibilityLayer.canLoad() rejects at the gate (D-304)
+#   - numeric keys  -> Architecture.resolveNamespace() returns null (migration 6.2)
+#
+# Note the boot order field: 0.2.x boots in FILE ORDER, not dependency
+# order. Dependencies below are documentation for humans; the 0.2.x
+# loader never resolved them. (This is the mistake runtime-v1/NOTES.md
+# open question 1 was about.)
+
+boot-order: [core.manifest, core.arch, core.linker, io.vfs, compat.hooks]
+
+manifest:
+  schema: legacy-runtime.manifest/v2      # sic: written by a 0.2.4 build
+  targets: [x86_64.linux, armv6.linux]
+  strict: false
+
+modules:
+  - id: manifest              # BARE id -> core.manifest via kIdMigrations
+    key: 0x0101               # NUMERIC key -> lr::core::manifest via kLegacyKeys
+    entry: ./modules/manifest.so
+    version: 0.2.4
+    provides: [manifest.read]
+
+  - id: arch
+    key: 0x0102
+    entry: ./modules/arch.so
+    version: 0.2.4
+    provides: [arch.detect, arch.wordsize]
+
+  - id: linker
+    key: 0x0103
+    entry: ./modules/linker.so
+    version: 0.2.4
+    requires: [manifest.read, arch.detect]   # documentation only (see above)
+    provides: [module.link]
+
+  - id: vfs
+    key: 0x0201
+    entry: ./modules/vfs.so
+    version: 0.2.4
+    provides: [io.vfs]
+
+  - id: compat-hooks
+    key: 0x0301               # note the HYPHEN in the bare id: kIdMigrations
+    entry: ./modules/hooks.so # maps "compat-hooks" -> compat.hooks
+    version: 0.2.4
+    provides: [compat.dispatch]
+
+# end of transcription
+#
+# for reference, the two migration tables as they exist in the C++ tree:
+#
+#   kIdMigrations (registry.cpp, register_module):
+#     manifest->core.manifest   arch->core.arch      linker->core.linker
+#     diagnostics->core.diagnostics  vfs->io.vfs     net->io.net
+#     compat-hooks->compat.hooks    compat-symbols->compat.symbols
+#
+#   kLegacyKeys (architecture.cpp, namespace_for):
+#     0x0101->lr::core::manifest   0x0102->lr::core::arch
+#     0x0103->lr::core::linker     0x0104->lr::core::diagnostics
+#     0x0201->lr::io::vfs          0x0202->lr::io::net
+#     0x0301->lr::compat::hooks    0x0302->lr::compat::symbols
+#     0xFFFF->lr::reserved::sentinel (test key, never in manifests)
+#
+# Neither table has a JSON/TS representation in the port. The rows above
+# are transcribed here so the shape is documented somewhere greppable;
+# they are NOT wired to anything.

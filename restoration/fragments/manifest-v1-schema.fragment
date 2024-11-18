@@ -1,0 +1,55 @@
+{
+  "$comment": "PARTIAL - v1 manifest schema (2018 prototype JSON). Extracted from experiments/runtime-v1/ prototype validation code; the schema was never formalized (see experiments/runtime-v1/NOTES.md, open question 4). The port's compatibility gate REJECTS v1 manifests - this file documents what is being rejected, not what loads.",
+  "title": "legacy-runtime.manifest/v1",
+  "type": "object",
+  "required": ["schema", "modules"],
+  "properties": {
+    "schema": {
+      "const": "legacy-runtime.manifest/v1",
+      "description": "must match exactly; v1 loaders did not do prefix matching"
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "bootOrder": { "enum": ["manifest", "sorted"], "default": "manifest" },
+        "strict": { "type": "boolean", "default": false }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "entry"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "$comment": "v1 ids are BARE or subsystem-dotted; pre-0.4 vintages use bare names (manifest, vfs). The port's gate rejects anything without a dot."
+          },
+          "entry": {
+            "type": "string",
+            "pattern": "^\\./",
+            "$comment": "relative paths only - enforced by every implementation since 0.3"
+          },
+          "version": {
+            "type": "string",
+            "$comment": "OPTIONAL in v1 (prototype.js accepted missing versions; C++ stage_validate made it mandatory at boot; the port rejects malformed versions at registration). No v1 manifest in the wild omits it."
+          },
+          "provides": { "type": "array", "items": { "type": "string" } },
+          "requires": { "type": "array", "items": { "type": "string" } },
+          "flags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "targets": { "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string" }
+  },
+  "$knownGaps": [
+    "no 'when' expressions (v2 only)",
+    "no rules (v2 only)",
+    "no recovery section (added to v2 in 0.5.0; v1 never had one, which is why v1 manifests boot on 0.4.x and skip recovery verification)",
+    "numeric module keys (0x0101 style) predate even v1 and appear in no JSON schema - see fragments/boot-order-0.2.fragment"
+  ]
+}
