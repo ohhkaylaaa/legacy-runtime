@@ -1,0 +1,44 @@
+# Monthly archival snapshot.
+#
+# Produces a source tarball of the whole tree (minus node_modules and
+# dist) and attaches it to a rolling "archive" pre-release. Runs while
+# the repository is read-only; if it ever stops running for three
+# consecutive months that is itself the signal the automation is gone.
+#
+# The tarball is redundant with git - that is the point. The field
+# builds were shipped from tarballs, and the 2023-09 incident was caused
+# by an unchecksummed copy of a copy. Everything this job publishes gets
+# a checksum in the release notes.
+
+name: archive
+
+on:
+  schedule:
+    - cron: "17 4 3 * *"   # 04:17 UTC on the 3rd, monthly
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build source tarball
+        run: |
+          STAMP=$(date -u +%Y%m%d)
+          tar --exclude=node_modules --exclude=dist --exclude=.git \
+              --transform "s,^,legacy-runtime-${STAMP}/," \
+              -czf legacy-runtime-${STAMP}.tar.gz .
+          sha256sum legacy-runtime-${STAMP}.tar.gz | tee SHA256SUMS
+      - name: attach to rolling archive release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: archive-latest
+          name: "Archival snapshot (rolling)"
+          prerelease: true
+          body_path: SHA256SUMS
+          files: |
+            legacy-runtime-*.tar.gz
+            SHA256SUMS

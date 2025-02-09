@@ -1,0 +1,49 @@
+# Publish docs/ as a static site.
+#
+# The 2021 edition was exported by docs/export.sh into
+# releases/artifacts/legacy-runtime-docs-export-20210315.zip. This
+# workflow is the successor: it renders the markdown with a minimal
+# converter and publishes on every push to main that touches docs/.
+#
+# The site is plain HTML on purpose - no theme, no JS. The manual is
+# meant to be readable in a text browser and in a diff.
+
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: render markdown to html
+        run: |
+          mkdir -p _site
+          node scripts/render-docs.js docs _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

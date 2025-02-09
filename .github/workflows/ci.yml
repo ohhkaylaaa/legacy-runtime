@@ -1,0 +1,74 @@
+# CI for the Legacy Runtime tree.
+#
+# Last green run: 2024-11-20 (0.9.0-rc.1 tag). The typecheck job has
+# been non-blocking since 2023-01: six known errors, all inventoried in
+# docs/known-issues.md (D-301, D-302, D-310, D-320, D-330 and their
+# declaration-site duplicates). Making it blocking again is a listed
+# completion step for the restoration - see docs/restoration.md.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    continue-on-error: true   # known failures, see docs/known-issues.md
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: tsc (expected to fail while defects are open)
+        run: npx tsc -p tsconfig.json --noEmit
+      - name: summarize
+        if: always()
+        run: |
+          echo "typecheck failures are tracked in docs/known-issues.md"
+          echo "the count must not grow without an issue filed"
+
+  legacy-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: build and run legacy tests
+        working-directory: legacy
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          make clean
+          make test
+      - name: archive test binary
+        if: matrix.compiler == 'g++' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-runtime-test
+          path: legacy/bin/
+          retention-days: 7
+
+  parser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: parser experiment smoke (node, no build)
+        run: |
+          node -e "
+          const { parse } = require('./experiments/parser/parser.js');
+          const src = 'schema : \"legacy-runtime.manifest/v2\" ;\n' +
+                      'module a 1.0.0 { entry : \"./a.js\"; }';
+          const r = parse(src, 'ci.lrm');
+          if (r.diagnostics.length) { console.error(r.diagnostics); process.exit(1); }
+          console.log('parser ok:', r.ast.modules.length, 'module(s)');
+          "
