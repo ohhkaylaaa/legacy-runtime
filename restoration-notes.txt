@@ -1,0 +1,50 @@
+RESTORATION NOTES - final pass, 2025-09-15 (kayla)
+====================================================
+
+Plain-text summary for whoever digs this out of an archive. The manual
+(docs/) is the polished version; this is the version written the same
+week the tree froze.
+
+WHAT ACTUALLY GOT DONE
+----------------------
+- The C++ runtime (legacy/) is complete and frozen since 2021. It is the
+  reference. Do not "fix" it; it shipped to field builds 0.3.1..0.5.2.
+- The TypeScript port (restoration/src/) is structurally complete:
+  parser, registry, architecture, compatibility layer, runtime init,
+  recovery module. Every module exists and every module has an opinion
+  about what it does not do yet.
+- Docs second edition (2024-11) + downloads page + release tooling
+  (2025-05) + this archive pass (2025-09).
+
+WHAT DID NOT GET DONE (and will not)
+------------------------------------
+- Green typecheck. Six errors in four files, all catalogued:
+    layer.ts      x2  CompatHook wiring + NotImplementedError
+    symbols.ts    x1  ArchWord never re-declared (D-310)
+    recovery.ts   x1  ARCHITECTURE_SEED import (D-330)
+    init.ts       x1  verifyAssembly call (D-320)
+  Removing them means answering questions nobody answered, not typing.
+- The seed question (migration §4): where the architecture seed is
+  supposed to come from at runtime. The value is in the C++ header; the
+  port never decided who owns it.
+- Assembly-order reconciliation (REC-14): STAGE_ORDER in recovery.ts is
+  flagged unverified in its own docstring. The C++ pipeline table is the
+  authority and always was. One test would have closed this in 2024.
+- Test suite for the port. There are smoke runs in the commit messages
+  and nothing that survives a checkout.
+- CI. Workflows were drafted 2025-02 and never enabled.
+
+WHAT IS IN THE PACKAGE (releases/artifacts/)
+--------------------------------------------
+The rc.1 zip is the only complete snapshot: port tree, legacy tree,
+experiment sources, per-file manifest, packaging-time recovery log. The
+log is not in git by design (custody rules - see
+restoration/reports/fragment-relocation-2023-09.md). If your copy of the
+zip has no log, your copy was rebuilt by someone else and is incomplete.
+
+IF YOU ARE TEMPTED TO FINISH IT
+-------------------------------
+Read docs/known-issues.md end to end first, then read the two docstrings
+in recovery.ts that say "do not trust this without checking the C++
+tree." The tree is more consistent than it looks and less consistent
+than it claims. That sentence is the whole project.

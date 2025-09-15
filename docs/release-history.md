@@ -38,5 +38,8 @@ field build has shipped since 2021.
   artifacts. Nothing after 0.5.2 has produced a runnable system: the
   typecheck has failed continuously since 2023-01 (six errors as of
   0.9.0-rc.1, see [known-issues.md](known-issues.md)).
-- 0.9.0-rc.1 is the last tag. The tree was archived shortly after; no
-  rc.2 was cut and none is planned.
+- 0.9.0-rc.1 is the last tag. The tree was archived in September 2025;
+  no rc.2 was cut and none is planned. The source package under
+  `releases/artifacts/` was assembled from this tree on 2025-05-27 - four
+  months after the tag, which is what "we should ship a snapshot" looks
+  like when nobody schedules it.

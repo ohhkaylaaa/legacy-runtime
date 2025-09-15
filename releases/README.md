@@ -36,3 +36,5 @@ sources, and a hand-assembled `recovery-log.txt`.
 - The `symbols-legacy-export-2024-09.sym` rows predate the September 2023
   custody relocation; do not treat them as current (see
   `restoration/reports/fragment-relocation-2023-09.md`).
+- **Archived 2025-09-15.** No further artifacts will be cut; the table
+  above is the complete set.

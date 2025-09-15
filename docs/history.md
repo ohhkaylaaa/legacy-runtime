@@ -107,5 +107,22 @@ The open items are review-time, not code: answer the seed question
 (REC-14), fix the one-line init wiring (D-320). After that, a test suite
 for the port and a first green typecheck.
 
-Whether any of that happens is not this manual's department. If the next
-edition never comes, assume the tree stayed as described above.
+## 2025 — archival
+
+February: CI workflow drafts land for the first time, six years after the
+first commit. Nothing ever enables them.
+
+May: the 0.9.0-rc.1 source package is cut into `releases/artifacts/`
+(checksums in `docs/downloads.md`): full port tree, full legacy tree, the
+2018 experiment sources, a per-file manifest, and the hand-assembled
+recovery log that is deliberately not tracked here. `scripts/` grows the
+pack and verify tooling in the same commit.
+
+September: archival pass. README rewritten for the last time, changelog
+reconstructed from the release table, LICENSE extended to 2025,
+`package.json` bumped to the version the artifact already claimed. The
+seed question (migration §4), the assembly-order reconciliation (REC-14),
+and the init wiring (D-320) are all still open. So is the six-error
+typecheck. Nobody picked them up.
+
+The port ships nothing. The tree stays as described above.

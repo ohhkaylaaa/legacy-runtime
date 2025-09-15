@@ -1,6 +1,6 @@
 {
   "name": "legacy-runtime",
-  "version": "0.6.0-dev.0",
+  "version": "0.9.0-rc.1",
   "description": "An experimental runtime environment focused on modular execution, architecture abstraction, and compatibility restoration.",
   "license": "MIT",
   "private": true,
