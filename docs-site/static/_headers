@@ -1,0 +1,10 @@
+# Cloudflare Pages response headers (static asset config).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# Artifact downloads are checksummed data; allow cross-origin fetches so
+# verification scripts can pull them directly.
+/downloads/*
+  Access-Control-Allow-Origin: *
