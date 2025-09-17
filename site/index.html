@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legacy Runtime — Manual — Legacy Runtime Manual</title>
+<meta name="generator" content="legacy-runtime docs export">
+<meta name="description" content="Version 0.9.0-rc.1 · November 2024 · archived build of this manual">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243447'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='10' fill='%23ffffff' text-anchor='middle'%3ELR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">Menu ☰</button>
+  <a class="site-title" href="index.html">Legacy Runtime<span class="sub">developer manual</span></a>
+  <div class="hdr-right">
+    <span class="ver-chip">0.9.0-rc.1</span>
+    <span class="arch-stamp">archived</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-block">
+      <label for="search-input">Search the manual</label>
+      <input id="search-input" type="search" placeholder="e.g. recovery, KI-3, registry" autocomplete="off">
+      <div id="search-results"></div>
+    </div>
+<div class="nav-group">Manual</div><ul class="nav-list"><li><a href="index.html" class="active">Overview</a></li><li><a href="docs/history.html">Historical background</a></li><li><a href="docs/restoration.html">Restoration notes</a></li><li><a href="docs/known-issues.html">Known issues</a></li><li><a href="docs/release-history.html">Release history</a></li></ul>
+<div class="nav-group">Architecture</div><ul class="nav-list"><li><a href="docs/architecture/architecture.html">Architecture</a></li><li><a href="docs/architecture/runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="docs/architecture/module-registry.html">Module registry</a></li></ul>
+<div class="nav-group">API reference</div><ul class="nav-list"><li><a href="docs/api/runtime-api.html">Runtime API</a></li><li><a href="docs/api/symbols-and-recovery.html">Symbols and recovery</a></li></ul>
+<div class="nav-group">Migration</div><ul class="nav-list"><li><a href="docs/migration/cpp-to-typescript.html">C++ → TypeScript</a></li><li><a href="docs/migration/compatibility-matrix.html">Compatibility matrix</a></li></ul>
+<div class="nav-group">Files</div><ul class="nav-list"><li><a href="docs/downloads.html">Downloads</a></li></ul>
+    <div class="sidebar-note">Static export of the archived
+      <code>legacy-runtime</code> repository docs. Version 0.9.0-rc.1,
+      frozen 2025-09-15.</div>
+  </aside>
+
+  <main class="content">
+<h1 id="legacy-runtime-manual">Legacy Runtime — Manual</h1>
+<div class="notice"><b>Archived manual.</b> This site is a static export of the documentation in the <code>legacy-runtime</code> repository, frozen at version 0.9.0-rc.1 on 2025-09-15. No further updates. Contents are as published; where the manual and the code disagree, the code wins — and the disagreement is probably filed under <a href="docs/known-issues.html">known issues</a>.</div>
+<p><strong>Version 0.9.0-rc.1 · November 2024</strong> · <a href="downloads/legacy-runtime-docs-export-20210315.zip" download>archived build of this manual</a></p>
+<p>Legacy Runtime is an experimental runtime environment focused on modular execution, architecture abstraction, and compatibility restoration. It began as a Node.js prototype in 2018, became a C++ implementation that shipped in field builds through 2021, and is being restored in TypeScript under <code>restoration/</code>.</p>
+<p>The C++ tree in <code>legacy/</code> remains the reference implementation. Where the manual, the port, and the C++ tree disagree: the C++ tree wins, then the manual, then the port - and please file a note so the manual gets fixed.</p>
+<h2 id="where-things-are">Where things are</h2>
+<div class="tbl-wrap"><table><thead><tr><th>you want…</th><th>look in</th></tr></thead><tbody><tr><td>the reference implementation</td><td><code>legacy/</code> (C++, frozen since 2021)</td></tr><tr><td>the active restoration</td><td><code>restoration/</code> (TypeScript, incomplete)</td></tr><tr><td>early experiments</td><td><code>experiments/</code></td></tr><tr><td>published builds and reports</td><td><code>releases/</code></td></tr><tr><td>this manual</td><td><code>docs/</code></td></tr></tbody></table></div>
+<h2 id="the-shape-of-a-boot">The shape of a boot</h2>
+<pre><code>load → validate → link → [recovery: rebuild → recovery → seal → verify] → start</code></pre>
+<p>The recovery pipeline runs once, after link and before start. It decodes four stage words, assembles them in pipeline order, and checks a digest. See <a href="docs/architecture/runtime-lifecycle.html">architecture/runtime-lifecycle.md</a> for the normative description and <a href="docs/api/symbols-and-recovery.html">api/symbols-and-recovery.md</a> for the API.</p>
+<h2 id="supported-targets">Supported targets</h2>
+<p>x86_64.linux, x86_64.windows, i686.linux, armv6.linux, armv7.linux, aarch64.linux, mips32.be. Profiles are compile-time constants in the C++ tree (<code>legacy/core/architecture.cpp</code>) and a record in the port (<code>restoration/src/internal/constants.ts</code>). One row of the port's table is known to be wrong; see <a href="docs/known-issues.html">known-issues.md</a> KI-3.</p>
+<h2 id="status">Status</h2>
+<ul><li><strong>C++ implementation:</strong> feature-complete for 0.5.x, frozen. Fixes land here first if they land at all.</li><li><strong>TypeScript restoration:</strong> structurally complete (registry, parser, architecture, compatibility, recovery, init), typecheck failing on six documented defects, no test suite of its own yet. See <a href="docs/restoration.html">restoration.md</a>.</li><li><strong>This manual:</strong> current as of 0.9.0-rc.1. The 2021 edition is archived under <code>releases/artifacts/</code>.</li></ul>
+<h2 id="contents">Contents</h2>
+<ul><li><a href="docs/history.html">Historical background</a></li><li><a href="docs/architecture/architecture.html">Architecture</a></li><li><a href="docs/architecture/runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="docs/architecture/module-registry.html">Module registry</a></li><li><a href="docs/api/runtime-api.html">Runtime API</a></li><li><a href="docs/api/symbols-and-recovery.html">Symbols and recovery API</a></li><li><a href="docs/migration/compatibility-matrix.html">Compatibility matrix</a></li><li><a href="docs/migration/cpp-to-typescript.html">Migration: C++ → TypeScript</a></li><li><a href="docs/release-history.html">Release history</a></li><li><a href="docs/known-issues.html">Known issues</a></li><li><a href="docs/restoration.html">Restoration notes</a></li><li><a href="docs/downloads.html">Downloads</a></li></ul>
+    <footer class="site-footer">
+      Legacy Runtime Manual 0.9.0-rc.1 · exported 2025-09-17 · repository
+      archived 2025-09-15 — no further updates.<br>
+      Published artifacts and their checksums:
+      <a href="docs/downloads.html">Downloads</a>.
+      Where this manual and the code disagree, the code wins.
+    </footer>
+  </main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

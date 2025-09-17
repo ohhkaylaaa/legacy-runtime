@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — Legacy Runtime Manual</title>
+<meta name="generator" content="legacy-runtime docs export">
+<meta name="description" content="Describes the system as a whole: the C++ reference implementation and the TypeScript restoration that mirrors it. Normative details for specific areas live">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243447'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='10' fill='%23ffffff' text-anchor='middle'%3ELR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">Menu ☰</button>
+  <a class="site-title" href="../../index.html">Legacy Runtime<span class="sub">developer manual</span></a>
+  <div class="hdr-right">
+    <span class="ver-chip">0.9.0-rc.1</span>
+    <span class="arch-stamp">archived</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-block">
+      <label for="search-input">Search the manual</label>
+      <input id="search-input" type="search" placeholder="e.g. recovery, KI-3, registry" autocomplete="off">
+      <div id="search-results"></div>
+    </div>
+<div class="nav-group">Manual</div><ul class="nav-list"><li><a href="../../index.html">Overview</a></li><li><a href="../history.html">Historical background</a></li><li><a href="../restoration.html">Restoration notes</a></li><li><a href="../known-issues.html">Known issues</a></li><li><a href="../release-history.html">Release history</a></li></ul>
+<div class="nav-group">Architecture</div><ul class="nav-list"><li><a href="architecture.html" class="active">Architecture</a></li><li><a href="runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="module-registry.html">Module registry</a></li></ul>
+<div class="nav-group">API reference</div><ul class="nav-list"><li><a href="../api/runtime-api.html">Runtime API</a></li><li><a href="../api/symbols-and-recovery.html">Symbols and recovery</a></li></ul>
+<div class="nav-group">Migration</div><ul class="nav-list"><li><a href="../migration/cpp-to-typescript.html">C++ → TypeScript</a></li><li><a href="../migration/compatibility-matrix.html">Compatibility matrix</a></li></ul>
+<div class="nav-group">Files</div><ul class="nav-list"><li><a href="../downloads.html">Downloads</a></li></ul>
+    <div class="sidebar-note">Static export of the archived
+      <code>legacy-runtime</code> repository docs. Version 0.9.0-rc.1,
+      frozen 2025-09-15.</div>
+  </aside>
+
+  <main class="content">
+<div class="breadcrumb"><a href="../../index.html">Manual</a> › <span>Architecture</span> › <span>Architecture</span></div>
+<h1 id="architecture">Architecture</h1>
+<p>Describes the system as a whole: the C++ reference implementation and the TypeScript restoration that mirrors it. Normative details for specific areas live in their own pages: <a href="runtime-lifecycle.html">lifecycle</a>, <a href="module-registry.html">registry</a>.</p>
+<h2 id="layers">Layers</h2>
+<pre><code>+--------------------------------------------------------------+
+|  manifest / loader (field builds; loader source not in tree) |
++--------------------------------------------------------------+
+|  Runtime            boot loop, diagnostics, lifecycle        |
+|    +-- ModuleRegistry     dependency graph, link order       |
+|    +-- RecoveryPipeline   stage words, digest verification    |
++--------------------------------------------------------------+
+|  Architecture       target profiles, ABI, legacy key map      |
++--------------------------------------------------------------+
+|  platform           compiler, libc, field-build tooling       |
++--------------------------------------------------------------+</code></pre>
+<p>Nothing in the upper layers may mention raw target numbers; everything goes through <code>Architecture</code>. Nothing outside <code>Runtime</code> may dispatch boot stages; everything goes through the stage loop.</p>
+<p>The TypeScript port keeps the same layering, one directory per layer:</p>
+<pre><code>restoration/src/
+  runtime/init.ts        Runtime equivalent (builds the object graph)
+  modules/registry.ts    ModuleRegistry
+  internal/recovery.ts   recovery pipeline (incomplete: D-320/330/331)
+  internal/architecture.ts + constants.ts
+  compatibility/         hooks + symbols (partial: D-301..304, D-310)
+  parser/                manifest parser (complete; TS-only improvement)</code></pre>
+<p>The port adds a layer the C++ tree never had - <code>parser/</code> as a first-class module rather than a field-build tool - and loses one: there is no manifest <em>loader</em> on the port side either, only the parser. The gap between &quot;parsed manifest&quot; and &quot;registered modules&quot; is currently closed by <code>initializeRuntime()</code>, which is smaller than the C++ field loader and knows less.</p>
+<h2 id="module-registry">Module registry</h2>
+<p>See <a href="module-registry.html">module-registry.md</a> for resolution rules, id vintages, and the two migrations (one of which never reached the port).</p>
+<h2 id="recovery-pipeline">Recovery pipeline</h2>
+<p>See <a href="runtime-lifecycle.html">runtime-lifecycle.md</a> for the normative description. The short version: four stage words, decoded with a stage-dependent parity over a fixed seed, assembled in pipeline order, checked against a digest recorded for field build 0.5.0.</p>
+<p>Details worth repeating here because they are commonly got wrong:</p>
+<ul><li><strong>Encoding is obfuscation, not cryptography.</strong> Two key bytes, XOR, no MAC. It exists so recovery sections read as noise in review and diffs. Do not build secrecy on it; <code>recovery.hpp</code> says the same thing.</li><li><strong>Order appears in three places</strong> (pipeline table, enum, lifecycle page) plus one unverified port array. Two of the three are C++ and agree by construction; the third agrees because someone checked by hand. The fourth is the open item (REC-14).</li><li><strong>Stage words are not symbols.</strong> They never appear in symbol dumps; the columns that would hold them in the audit template are permanently empty. See <code>reports/symbol-audit-2024-06.md</code>.</li></ul>
+<h2 id="architecture-abstraction">Architecture abstraction</h2>
+<p>Static profile table in C++, record plus class in the port. Adding a target means editing the table and shipping a new build - no hot-plugged targets, by design (2021 design rule #1).</p>
+<p>What the abstraction owns: word size, pointer alignment, endianness, ABI name, capability queries, and (C++ only) the numeric-key namespace map. What it does not own: anything about <em>modules</em> - that is the registry's job, and the two never share state.</p>
+<h2 id="diagnostics">Diagnostics</h2>
+<p>C++: flat strings appended to a buffer, prefixed by stage name. Port: typed <code>{file, line, col, message, severity}</code> records. The phrases are greppable in both; the shapes are not compatible, and no adapter exists. This is the sort of thing the migration doc used to promise an adapter for; the promise was removed rather than implemented.</p>
+<h2 id="design-rules-2021-still-in-force">Design rules (2021, still in force)</h2>
+<ol><li>Profiles are compile-time constants; no hot-plugged targets.</li><li>The recovery seed and digest never rotate; see <code>recovery.hpp</code> for why.</li><li>The C++ tree is the reference. Ports reconcile <em>toward</em> it unless a documented decision says otherwise.</li></ol>
+    <footer class="site-footer">
+      Legacy Runtime Manual 0.9.0-rc.1 · exported 2025-09-17 · repository
+      archived 2025-09-15 — no further updates.<br>
+      Published artifacts and their checksums:
+      <a href="../../docs/downloads.html">Downloads</a>.
+      Where this manual and the code disagree, the code wins.
+    </footer>
+  </main>
+</div>
+
+<script src="../../assets/search-index.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restoration notes — Legacy Runtime Manual</title>
+<meta name="generator" content="legacy-runtime docs export">
+<meta name="description" content="How the restoration is being done, what state it is in, and where the bodies are buried. This page is about process; the defect-by-defect detail lives in r">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243447'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='10' fill='%23ffffff' text-anchor='middle'%3ELR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">Menu ☰</button>
+  <a class="site-title" href="../index.html">Legacy Runtime<span class="sub">developer manual</span></a>
+  <div class="hdr-right">
+    <span class="ver-chip">0.9.0-rc.1</span>
+    <span class="arch-stamp">archived</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-block">
+      <label for="search-input">Search the manual</label>
+      <input id="search-input" type="search" placeholder="e.g. recovery, KI-3, registry" autocomplete="off">
+      <div id="search-results"></div>
+    </div>
+<div class="nav-group">Manual</div><ul class="nav-list"><li><a href="../index.html">Overview</a></li><li><a href="history.html">Historical background</a></li><li><a href="restoration.html" class="active">Restoration notes</a></li><li><a href="known-issues.html">Known issues</a></li><li><a href="release-history.html">Release history</a></li></ul>
+<div class="nav-group">Architecture</div><ul class="nav-list"><li><a href="architecture/architecture.html">Architecture</a></li><li><a href="architecture/runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="architecture/module-registry.html">Module registry</a></li></ul>
+<div class="nav-group">API reference</div><ul class="nav-list"><li><a href="api/runtime-api.html">Runtime API</a></li><li><a href="api/symbols-and-recovery.html">Symbols and recovery</a></li></ul>
+<div class="nav-group">Migration</div><ul class="nav-list"><li><a href="migration/cpp-to-typescript.html">C++ → TypeScript</a></li><li><a href="migration/compatibility-matrix.html">Compatibility matrix</a></li></ul>
+<div class="nav-group">Files</div><ul class="nav-list"><li><a href="downloads.html">Downloads</a></li></ul>
+    <div class="sidebar-note">Static export of the archived
+      <code>legacy-runtime</code> repository docs. Version 0.9.0-rc.1,
+      frozen 2025-09-15.</div>
+  </aside>
+
+  <main class="content">
+<div class="breadcrumb"><a href="../index.html">Manual</a> › <span>Restoration notes</span></div>
+<h1 id="restoration-notes">Restoration notes</h1>
+<p>How the restoration is being done, what state it is in, and where the bodies are buried. This page is about <em>process</em>; the defect-by-defect detail lives in <code>restoration/reports/</code> and <a href="known-issues.html">known-issues</a>.</p>
+<h2 id="the-shape-of-the-effort">The shape of the effort</h2>
+<pre><code>legacy/                    reference implementation (frozen 2021)
+restoration/src/           the port (active line until 2024-11)
+restoration/fragments/     source fragments kept outside the port tree
+restoration/reports/       status reports, dated, allowed to go stale
+docs/migration/            the plan, rewritten in place as it changes
+releases/artifacts/        point-in-time packages and reports</code></pre>
+<h2 id="method">Method</h2>
+<ol><li><strong>Port behavior, not code.</strong> The C++ tests are the specification. Where the port differs, the difference is written down (migration §5, D-204) rather than smoothed over.</li><li><strong>Fail loudly.</strong> Anything the port cannot do correctly should reject or throw with a defect id attached, not approximate. The compatibility gate exists because the alternative - unmigrated ids failing at link time with a true but useless message - wasted an afternoon once.</li><li><strong>Keep the reference frozen.</strong> Fixes land in <code>legacy/</code> only when the port cannot proceed without them; none have been needed since 2021.</li><li><strong>Reports are dated and superseded, never edited.</strong> <code>port-status-2023-01.md</code> still says three defects where the file header says four; the disagreement is data, and the later report says which number it is using and why.</li></ol>
+<h2 id="custody-rules-adopted-2023-09">Custody rules (adopted 2023-09)</h2>
+<p>Stage words - the encoded payloads the recovery pipeline decodes - are split across four custody points: two source rows, one frozen C++ table, one packaged recovery log. The rule that came out of the rotation incident:</p>
+<blockquote><p>Nothing essential lives in exactly one copy, and nothing essential lives in a file that gets copied around unchecksummed.</p></blockquote>
+<p>The practical consequence: no single directory in this repository contains enough to assemble a recovery key. The source tree has two of four rows, the C++ tree has a third, and the fourth is inside a packaged artifact alongside the digests recorded when it was cut. That is not hostage-taking; it is the same arrangement the field builds used, and the digests (in <code>recovery.hpp</code> and in the log) mean any reconstruction can check itself without trusting whoever assembled it.</p>
+<h2 id="reports-index">Reports index</h2>
+<div class="tbl-wrap"><table><thead><tr><th>report</th><th>date</th><th>says</th></tr></thead><tbody><tr><td><code>port-status-2023-01.md</code></td><td>2023-01</td><td>layer + symbols defect inventory; word-representation question opened</td></tr><tr><td><code>fragment-relocation-2023-09.md</code></td><td>2023-09</td><td>rotation incident; custody table; D-312 closed</td></tr><tr><td><code>recovery-status-2024-06.md</code></td><td>2024-06</td><td>pipeline port status; the defensible defect count (8)</td></tr><tr><td><code>symbol-audit-2024-06.md</code></td><td>2024-06</td><td>demangler coverage; D-310 narrowed to three options; KI-3 re-confirmed</td></tr></tbody></table></div>
+<p>The reports disagree with each other, with <code>docs/</code>, and with the code in various places. That is expected: they are dated snapshots. Reconciling them is a report's supersession event, not an edit.</p>
+<h2 id="what-is-actually-complete">What is actually complete</h2>
+<ul><li><strong>Parser</strong> (<code>parser/</code>): complete, tested informally, no known defects. The only module with no C++ counterpart to drift from.</li><li><strong>Registry</strong> (<code>modules/</code>): complete against the four C++ rules; the missing id migration is tracked where it lives (D-304) and gated at the boundary.</li><li><strong>Architecture</strong> (<code>internal/architecture.ts</code>, <code>constants.ts</code>): complete except the numeric-key stub and KI-3.</li><li><strong>Recovery</strong> (<code>internal/recovery.ts</code>): decode rule ported and verified by hand against <code>architecture.cpp</code>; inert without the seed (D-330), assembly order unverified (D-331).</li><li><strong>Compatibility</strong> (<code>compatibility/</code>): reconstructed from headers we do not have; four known defects, two of them typecheck failures.</li><li><strong>Init</strong> (<code>runtime/</code>): builds the graph, gates schemas, one missing import (D-320).</li></ul>
+<p>Six typecheck errors in four files, zero test files, one manual. That is the honest state as of the last commit of 2024-11.</p>
+<h2 id="what-a-completion-would-look-like">What a completion would look like</h2>
+<ol><li>Seed and digest have one home each, both trees agree (migration §4).</li><li><code>STAGE_ORDER</code> matches <code>s_recoveryPipeline</code> and a test enforces it (REC-14).</li><li>D-320 fixed in the direction migration §3 settles.</li><li>A test suite for the port - at minimum, the four registry rules and the decode rule as pinned by the C++ tests.</li><li>The reports reconciled into one status page, or explicitly declared archived-as-is.</li></ol>
+<p>Items 1-3 are review-time. Item 4 is the missing week of work. Item 5 is what this page is standing in for until someone does it.</p>
+    <footer class="site-footer">
+      Legacy Runtime Manual 0.9.0-rc.1 · exported 2025-09-17 · repository
+      archived 2025-09-15 — no further updates.<br>
+      Published artifacts and their checksums:
+      <a href="../docs/downloads.html">Downloads</a>.
+      Where this manual and the code disagree, the code wins.
+    </footer>
+  </main>
+</div>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

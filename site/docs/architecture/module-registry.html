@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module registry — Legacy Runtime Manual</title>
+<meta name="generator" content="legacy-runtime docs export">
+<meta name="description" content="The registry owns the module table, resolves requirements, and computes the boot order. C++ original: legacy/include/registry.hpp + legacy/core/registry.cp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243447'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='10' fill='%23ffffff' text-anchor='middle'%3ELR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">Menu ☰</button>
+  <a class="site-title" href="../../index.html">Legacy Runtime<span class="sub">developer manual</span></a>
+  <div class="hdr-right">
+    <span class="ver-chip">0.9.0-rc.1</span>
+    <span class="arch-stamp">archived</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-block">
+      <label for="search-input">Search the manual</label>
+      <input id="search-input" type="search" placeholder="e.g. recovery, KI-3, registry" autocomplete="off">
+      <div id="search-results"></div>
+    </div>
+<div class="nav-group">Manual</div><ul class="nav-list"><li><a href="../../index.html">Overview</a></li><li><a href="../history.html">Historical background</a></li><li><a href="../restoration.html">Restoration notes</a></li><li><a href="../known-issues.html">Known issues</a></li><li><a href="../release-history.html">Release history</a></li></ul>
+<div class="nav-group">Architecture</div><ul class="nav-list"><li><a href="architecture.html">Architecture</a></li><li><a href="runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="module-registry.html" class="active">Module registry</a></li></ul>
+<div class="nav-group">API reference</div><ul class="nav-list"><li><a href="../api/runtime-api.html">Runtime API</a></li><li><a href="../api/symbols-and-recovery.html">Symbols and recovery</a></li></ul>
+<div class="nav-group">Migration</div><ul class="nav-list"><li><a href="../migration/cpp-to-typescript.html">C++ → TypeScript</a></li><li><a href="../migration/compatibility-matrix.html">Compatibility matrix</a></li></ul>
+<div class="nav-group">Files</div><ul class="nav-list"><li><a href="../downloads.html">Downloads</a></li></ul>
+    <div class="sidebar-note">Static export of the archived
+      <code>legacy-runtime</code> repository docs. Version 0.9.0-rc.1,
+      frozen 2025-09-15.</div>
+  </aside>
+
+  <main class="content">
+<div class="breadcrumb"><a href="../../index.html">Manual</a> › <span>Architecture</span> › <span>Module registry</span></div>
+<h1 id="module-registry-2">Module registry</h1>
+<p>The registry owns the module table, resolves requirements, and computes the boot order. C++ original: <code>legacy/include/registry.hpp</code> + <code>legacy/core/registry.cpp</code>. Port: <code>restoration/src/modules/registry.ts</code>.</p>
+<h2 id="identifiers">Identifiers</h2>
+<p>Current ids are dotted, subsystem-first: <code>core.manifest</code>, <code>io.vfs</code>, <code>compat.symbols</code>. Shape: <code>[a-z0-9][a-z0-9._-]*</code>.</p>
+<p>Three id vintages exist in the wild:</p>
+<div class="tbl-wrap"><table><thead><tr><th>vintage</th><th>example</th><th>registered by</th></tr></thead><tbody><tr><td>0.2.x bare</td><td><code>manifest</code></td><td>pre-registry field builds</td></tr><tr><td>0.4.0+ prefixed</td><td><code>core.manifest</code></td><td>everything since</td></tr><tr><td>migration targets</td><td><code>lr::core::manifest</code></td><td><code>namespace_for()</code> only (0.2.x <em>numeric keys</em>, a different migration - see below)</td></tr></tbody></table></div>
+<p>Two migrations, both permanent:</p>
+<ol><li><strong>bare → prefixed.</strong> <code>ModuleRegistry::migrate_module_id()</code> (C++, <code>kIdMigrations[]</code>) rewrites known bare ids on registration and records the rewrite in diagnostics. Unknown ids pass through - the registry has no opinion about ids it has never seen.</li><li><strong>numeric → namespaced.</strong> <code>Architecture::namespace_for()</code> (C++, <code>kLegacyKeys[]</code>) maps 16-bit keys from 0.2.x manifests to <code>lr::</code>-namespaced ids. This one never landed in the port; <code>resolveNamespace()</code> returns null for every input (migration §6.2).</li></ol>
+<p>The port implements <strong>neither</strong>. <code>compatibility/layer.ts</code> promises <code>migrateModuleIds()</code> and delivers the identity function (D-304). The practical effect: a 0.2.x manifest loads through the port's compatibility gate only if its ids are already prefixed, and fails at link time with <code>requires ... which nothing provides</code> if they are not. The gate rejects ids that <em>look</em> bare before that happens, with a better message - see <code>CompatibilityLayer.canLoad()</code>.</p>
+<h2 id="resolution-order">Resolution order</h2>
+<p>A requirement string resolves in this order:</p>
+<ol><li>exact module id;</li><li>provided symbol, scanning registrations; among providers, a <strong>builtin</strong> wins over an external.</li></ol>
+<p>Both sides implement this identically. The builtin-first rule exists because two modules in the field manifests both provided <code>module.link</code> from 0.4.0 through 0.5.1, and the linker had to be deterministic.</p>
+<h2 id="link-order">link order</h2>
+<p><code>linkOrder()</code> returns a dependencies-first ordering with registration order as the tie-breaker, then <strong>locks</strong> the registry.</p>
+<p>Failure rules, identical in both implementations:</p>
+<ul><li>unresolved requirement → hard error (this was a design argument in 2019; the C++ side took the hard-error position and the port followed; the 2019 JS evaluator in <code>experiments/</code> still takes the opposite one);</li><li>dependency cycle → hard error, reported with the module it was found through;</li><li>**a failed <code>linkOrder()</code> does not lock.** Pinned by tests on both sides because it was wrong once: an early version locked on failure and made retry-after-fix impossible without rebuilding the registry.</li></ul>
+<p>The two implementations compute the same order. The C++ does it in three movements (DFS post-order, reverse, restabilise); the port does a colour pass for cycles and then a single stable drain (D-204, closed as &quot;equivalent output, less confusion&quot;). If you ever find a manifest where the two orders differ, that is a bug in one of them and the C++ is the one that shipped.</p>
+<h2 id="version-handling">Version handling</h2>
+<ul><li>C++: shape unchecked at registration; <code>Runtime::stage_validate()</code> requires a version starting with a digit at boot.</li><li>Port: shape checked at registration (<code>N.N.N</code> or <code>N.N.N-channel</code>), so <code>0.9.0-rc.1</code> passes and <code>next</code> does not.</li></ul>
+<p>Stricter earlier, same failures in practice for every manifest in the wild. One observed difference: the port rejects the experimental <code>version: v2</code> form that one 2019 prototype manifest used. That manifest was never converted and no copy survives in the tree; the rejection is believed correct.</p>
+    <footer class="site-footer">
+      Legacy Runtime Manual 0.9.0-rc.1 · exported 2025-09-17 · repository
+      archived 2025-09-15 — no further updates.<br>
+      Published artifacts and their checksums:
+      <a href="../../docs/downloads.html">Downloads</a>.
+      Where this manual and the code disagree, the code wins.
+    </footer>
+  </main>
+</div>
+
+<script src="../../assets/search-index.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

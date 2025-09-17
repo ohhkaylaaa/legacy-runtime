@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migration: C++ → TypeScript — Legacy Runtime Manual</title>
+<meta name="generator" content="legacy-runtime docs export">
+<meta name="description" content="Status: draft. Started Feb 2022 alongside restoration/, updated as the port proceeds. This document is a working plan, not a finished record; sections get ">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243447'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='10' fill='%23ffffff' text-anchor='middle'%3ELR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">Menu ☰</button>
+  <a class="site-title" href="../../index.html">Legacy Runtime<span class="sub">developer manual</span></a>
+  <div class="hdr-right">
+    <span class="ver-chip">0.9.0-rc.1</span>
+    <span class="arch-stamp">archived</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-block">
+      <label for="search-input">Search the manual</label>
+      <input id="search-input" type="search" placeholder="e.g. recovery, KI-3, registry" autocomplete="off">
+      <div id="search-results"></div>
+    </div>
+<div class="nav-group">Manual</div><ul class="nav-list"><li><a href="../../index.html">Overview</a></li><li><a href="../history.html">Historical background</a></li><li><a href="../restoration.html">Restoration notes</a></li><li><a href="../known-issues.html">Known issues</a></li><li><a href="../release-history.html">Release history</a></li></ul>
+<div class="nav-group">Architecture</div><ul class="nav-list"><li><a href="../architecture/architecture.html">Architecture</a></li><li><a href="../architecture/runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="../architecture/module-registry.html">Module registry</a></li></ul>
+<div class="nav-group">API reference</div><ul class="nav-list"><li><a href="../api/runtime-api.html">Runtime API</a></li><li><a href="../api/symbols-and-recovery.html">Symbols and recovery</a></li></ul>
+<div class="nav-group">Migration</div><ul class="nav-list"><li><a href="cpp-to-typescript.html" class="active">C++ → TypeScript</a></li><li><a href="compatibility-matrix.html">Compatibility matrix</a></li></ul>
+<div class="nav-group">Files</div><ul class="nav-list"><li><a href="../downloads.html">Downloads</a></li></ul>
+    <div class="sidebar-note">Static export of the archived
+      <code>legacy-runtime</code> repository docs. Version 0.9.0-rc.1,
+      frozen 2025-09-15.</div>
+  </aside>
+
+  <main class="content">
+<div class="breadcrumb"><a href="../../index.html">Manual</a> › <span>Migration</span> › <span>Migration: C++ → TypeScript</span></div>
+<h1 id="migration-c-typescript">Migration: C++ → TypeScript</h1>
+<p><strong>Status: draft.</strong> Started Feb 2022 alongside <code>restoration/</code>, updated as the port proceeds. This document is a working plan, not a finished record; sections get rewritten in place when the plan changes, so blame is more useful than history here.</p>
+<h2 id="1-goals">1. Goals</h2>
+<ul><li>Re-implement the runtime in TypeScript so it runs on maintained toolchains, with <code>legacy/</code> staying the reference implementation.</li><li>Preserve observable behavior where behavior is specified (the C++ tests are the specification).</li><li>Prefer <em>failing loudly</em> over <em>silently different</em> when a behavior cannot be ported yet.</li></ul>
+<p>Non-goal: feature parity with the field builds. The loader half of the 0.5.x binaries is <strong>not in this repository</strong> (see §2) and will not be reconstructed from binaries.</p>
+<h2 id="2-sources">2. Sources</h2>
+<div class="tbl-wrap"><table><thead><tr><th>source</th><th>in repo?</th><th>notes</th></tr></thead><tbody><tr><td><code>legacy/</code> C++ tree</td><td>yes</td><td>reference implementation</td></tr><tr><td><code>legacy/tests/</code></td><td>yes</td><td>de-facto spec</td></tr><tr><td>field-build loader (<code>compat_hooks.h</code>, manifest loader)</td><td><strong>no</strong></td><td>headers only referenced in comments; this is what &quot;sources we do not have&quot; means throughout the port</td></tr><tr><td>2019 parser experiment</td><td>yes</td><td><code>experiments/parser/</code></td></tr><tr><td>manual (0.5.0 edition)</td><td>yes</td><td><code>docs/</code></td></tr></tbody></table></div>
+<p>Everything marked &quot;reconstructed&quot; in <code>restoration/</code> came from the first three rows. Where reconstruction was educated guessing, the code says so.</p>
+<h2 id="3-file-mapping-draft">3. File mapping (draft)</h2>
+<div class="tbl-wrap"><table><thead><tr><th>C++</th><th>TypeScript</th><th>status</th></tr></thead><tbody><tr><td><code>core/registry.cpp</code> + <code>include/registry.hpp</code></td><td><code>modules/registry.ts</code></td><td>ported (D-304: id migration missing)</td></tr><tr><td><code>core/architecture.cpp</code> profiles</td><td><code>internal/constants.ts</code> ABI_TABLE</td><td>ported, one known-bad row (KI-3)</td></tr><tr><td><code>core/architecture.cpp</code> <code>namespace_for()</code></td><td><code>internal/architecture.ts</code> <code>resolveNamespace()</code></td><td><strong>stub, returns null</strong> (§6.2)</td></tr><tr><td><code>core/runtime.cpp</code> boot loop</td><td><code>runtime/init.ts</code></td><td>planned (blocked on constructor signatures)</td></tr><tr><td><code>include/recovery.hpp</code> constants</td><td><em>(nothing)</em></td><td><strong>will not move</strong> (§4)</td></tr><tr><td><code>core/architecture.cpp</code> <code>restore_symbol()</code></td><td><code>internal/recovery.ts</code></td><td>planned; blocked on §4</td></tr><tr><td>field-build compat hooks</td><td><code>compatibility/layer.ts</code></td><td>reconstructed, 2 of 5 hooks (D-303)</td></tr><tr><td><em>(no C++ equivalent)</em></td><td><code>parser/*</code></td><td>TS-only improvement over <code>experiments/parser</code></td></tr></tbody></table></div>
+<h2 id="4-constants-what-moved-and-what-did-not">4. Constants: what moved and what did not</h2>
+<p><code>MODULE_IDS</code>, <code>ABI_TABLE</code>, <code>SUPPORTED_TARGETS</code>, <code>DEFAULT_TARGET</code> moved into <code>internal/constants.ts</code> and are considered migrated.</p>
+<p>**<code>ARCHITECTURE_SEED</code> and <code>EXPECTED_DIGEST</code> do not move.** Both still live in <code>legacy/include/recovery.hpp</code> (<code>kArchitectureSeed</code>, <code>kExpectedDigest</code>). The reason: the seed is a legacy constant until the v2 manifest lands, so the port should read it from the legacy header rather than fork the value.</p>
+<p>The trap this sets: when <code>internal/recovery.ts</code> lands, its obvious first draft imports the seed from <code>constants.ts</code> - which does not export it - and the file will not compile as written. That is recorded here so the failure, when it appears, is recognized as design debt rather than mystery breakage. Deleting the import to make things green would quietly drop verification, which is worse than a red typecheck.</p>
+<p>Resolving §4 properly is a two-line change <em>once somebody decides where the canonical value lives</em>.</p>
+<h2 id="5-deliberate-semantic-differences">5. Deliberate semantic differences</h2>
+<ol><li>Version shape is validated at registration (TS) instead of at <code>STAGE_VALIDATE</code> (C++). Stricter, earlier, same failures in practice.</li><li><code>linkOrder()</code> is a single stable topological pass; the C++ does a DFS post-order, reverses it, then restabilises (D-204). Same output.</li><li>Unknown identifiers in <code>when:</code> expressions: the 2019 JS evaluator made rules inactive; C++ made them hard errors. The port has not picked a side yet (open question, §7).</li></ol>
+<h2 id="6-tables-that-never-became-data">6. Tables that never became data</h2>
+<h3 id="6-1-kidmigrations-legacy-core-registry-cpp">6.1 <code>kIdMigrations</code> (legacy/core/registry.cpp)</h3>
+<p>Pre-0.4 id rewrites. Needed by <code>compatibility/layer.ts</code> (<code>migrateModuleIds()</code>), which is an identity function today (D-304).</p>
+<h3 id="6-2-klegacykeys-legacy-core-architecture-cpp">6.2 <code>kLegacyKeys</code> (legacy/core/architecture.cpp)</h3>
+<p>Numeric key → namespaced id for 0.2.x manifests. Needed by <code>internal/architecture.ts</code> (<code>resolveNamespace()</code>), which returns null today. Porting means lifting a C++ array into JSON or generated TS; the C++ comments say the table is permanent, so this is data plumbing, not design work.</p>
+<p>Neither table is large. Both are blocked on the same question: where does generated data live in this repo - checked in, or emitted by a build step? See §7.</p>
+<h2 id="7-open-questions">7. Open questions</h2>
+<ol><li>Canonical home for seed/digest (§4).</li><li>Checked-in vs generated tables (§6).</li><li>Expression semantics for unknown identifiers (§5.3).</li><li>Whether <code>ArchWord</code> should be <code>Uint8Array</code> or <code>number[]</code> (blocks D-310 in <code>compatibility/symbols.ts</code>; see reports/port-status-2023-01.md).</li></ol>
+    <footer class="site-footer">
+      Legacy Runtime Manual 0.9.0-rc.1 · exported 2025-09-17 · repository
+      archived 2025-09-15 — no further updates.<br>
+      Published artifacts and their checksums:
+      <a href="../../docs/downloads.html">Downloads</a>.
+      Where this manual and the code disagree, the code wins.
+    </footer>
+  </main>
+</div>
+
+<script src="../../assets/search-index.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

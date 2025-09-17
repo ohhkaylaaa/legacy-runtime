@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Known issues — Legacy Runtime Manual</title>
+<meta name="generator" content="legacy-runtime docs export">
+<meta name="description" content="Cumulative list. Closed entries stay for archaeology. The numbering has restarted twice; prefixes are the only thing keeping KI-3 (2021) from colliding wit">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243447'/%3E%3Ctext x='8' y='12' font-family='monospace' font-size='10' fill='%23ffffff' text-anchor='middle'%3ELR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">Menu ☰</button>
+  <a class="site-title" href="../index.html">Legacy Runtime<span class="sub">developer manual</span></a>
+  <div class="hdr-right">
+    <span class="ver-chip">0.9.0-rc.1</span>
+    <span class="arch-stamp">archived</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-block">
+      <label for="search-input">Search the manual</label>
+      <input id="search-input" type="search" placeholder="e.g. recovery, KI-3, registry" autocomplete="off">
+      <div id="search-results"></div>
+    </div>
+<div class="nav-group">Manual</div><ul class="nav-list"><li><a href="../index.html">Overview</a></li><li><a href="history.html">Historical background</a></li><li><a href="restoration.html">Restoration notes</a></li><li><a href="known-issues.html" class="active">Known issues</a></li><li><a href="release-history.html">Release history</a></li></ul>
+<div class="nav-group">Architecture</div><ul class="nav-list"><li><a href="architecture/architecture.html">Architecture</a></li><li><a href="architecture/runtime-lifecycle.html">Runtime lifecycle</a></li><li><a href="architecture/module-registry.html">Module registry</a></li></ul>
+<div class="nav-group">API reference</div><ul class="nav-list"><li><a href="api/runtime-api.html">Runtime API</a></li><li><a href="api/symbols-and-recovery.html">Symbols and recovery</a></li></ul>
+<div class="nav-group">Migration</div><ul class="nav-list"><li><a href="migration/cpp-to-typescript.html">C++ → TypeScript</a></li><li><a href="migration/compatibility-matrix.html">Compatibility matrix</a></li></ul>
+<div class="nav-group">Files</div><ul class="nav-list"><li><a href="downloads.html">Downloads</a></li></ul>
+    <div class="sidebar-note">Static export of the archived
+      <code>legacy-runtime</code> repository docs. Version 0.9.0-rc.1,
+      frozen 2025-09-15.</div>
+  </aside>
+
+  <main class="content">
+<div class="breadcrumb"><a href="../index.html">Manual</a> › <span>Known issues</span></div>
+<h1 id="known-issues">Known issues</h1>
+<p>Cumulative list. Closed entries stay for archaeology. The numbering has restarted twice; prefixes are the only thing keeping <code>KI-3</code> (2021) from colliding with the D-numbers (2023+). Statuses here are <strong>claims</strong> - when this page and the code disagree, the code is right and this page is an issue.</p>
+<h2 id="open">Open</h2>
+<h3 id="ki-3-armv6-word-size-wrong-in-the-port">KI-3 — armv6 word size wrong in the port</h3>
+<p><code>restoration/src/internal/constants.ts</code>, <code>ABI_TABLE[&quot;armv6.linux&quot;].wordSize</code> is <code>8</code>; the C++ table says <code>4</code>. <code>pointerAlign</code> (4) is correct, so the row is internally inconsistent as well as wrong.</p>
+<ul><li>Status claims, oldest first: &quot;pending&quot; (2023-Q1 compatibility report), &quot;verified as FIXED in the C++ tree&quot; (same report - true, but it is the <em>port</em> row that is wrong), &quot;still pending, harmless&quot; (2024-06 audit).</li><li>Impact: <code>describe()</code> output and one diagnostics line lie for armv6. Nothing branches on it today. It will matter the moment a manifest writes pointer-sized integers.</li><li>Fix: one number. It has not been one-numbered since 2022.</li></ul>
+<h3 id="rec-14-pipeline-order-is-not-cross-checked-anywhere">REC-14 — pipeline order is not cross-checked anywhere</h3>
+<p>Three places state the recovery pipeline order (C++ pipeline table, C++ enum, lifecycle page) and one place states it <em>unverified</em> (<code>STAGE_ORDER</code> in <code>internal/recovery.ts</code>, D-331). No test compares them.</p>
+<ul><li>Impact: a wrong assembly order produces a key that decodes to printable garbage and fails the digest check - confusing, not dangerous. The port's array has been flagged as unverified since 2024-01 and has not been checked since.</li><li>Fix: one test that reads both arrays. See the lifecycle page for the authoritative order while you wait.</li></ul>
+<h3 id="rec-15-recoverystage-stagename-duplicated">REC-15 — <code>RecoveryStage</code> / <code>StageName</code> duplicated</h3>
+<p>The same four-name union exists in <code>internal/recovery.ts</code> and <code>compatibility/symbols.ts</code>. Nothing keeps them in sync; they have not drifted yet.</p>
+<h3 id="d-301-d-302-undeclared-names-in-compatibility-layer-ts">D-301 / D-302 — undeclared names in <code>compatibility/layer.ts</code></h3>
+<p><code>CompatHook</code> and <code>NotImplementedError</code> were never declared. Four typecheck errors, counted as two defects. See the file header; the fix requires the missing field-build header (<code>compat_hooks.h</code>), which is not in this repository.</p>
+<h3 id="d-304-migratemoduleids-is-the-identity-function">D-304 — <code>migrateModuleIds()</code> is the identity function</h3>
+<p>Promised in the file header, delivered as <code>[...ids]</code>. The gate (<code>canLoad()</code>) rejects legacy-shaped ids first, so the failure mode is loud - but the port still cannot load any pre-0.4 manifest. Migration §6.1.</p>
+<h3 id="d-310-archword-never-re-declared">D-310 — <code>ArchWord</code> never re-declared</h3>
+<p><code>SymbolRecord.word</code> references a type that exists only in a header we do not have. One typecheck error, one decision (<code>Uint8Array</code> vs <code>number[]</code>); the 2024-06 audit recommends <code>number[]</code>. Migration §7.4.</p>
+<h3 id="d-311-demangler-coverage">D-311 — demangler coverage</h3>
+<p>94.2% on the 0.5.2 export. Vendor-prefixed symbols pass through raw. Tracked as wontfix-for-now: the misses are all in <code>_ZSt</code>/<code>_ZTV</code>/<code>_ZGV</code> territory where guessing is worse than showing the raw form.</p>
+<h3 id="d-320-missing-import-in-runtime-init-ts">D-320 — missing import in <code>runtime/init.ts</code></h3>
+<p><code>verifyRecoveredKey()</code> calls <code>verifyAssembly()</code> without importing it. One line; blocked on migration §3 (which layer should depend on which). One typecheck error.</p>
+<h3 id="d-330-architecture-seed-import-is-broken">D-330 — <code>ARCHITECTURE_SEED</code> import is broken</h3>
+<p><code>internal/recovery.ts</code> imports the seed from <code>constants.ts</code>, which never received it (migration §4). One typecheck error, and every decode function is inert until the seed question is answered. The import was kept rather than deleted so the failure stays visible.</p>
+<h3 id="d-331-stage-order-unverified">D-331 — <code>STAGE_ORDER</code> unverified</h3>
+<p>See REC-14. The array and its warning comment shipped together in 2024-01; neither has moved since.</p>
+<h2 id="closed">Closed</h2>
+<h3 id="ki-1-duplicate-module-id-corrupted-the-table-closed-2020-01">KI-1 — duplicate module id corrupted the table (closed 2020-01)</h3>
+<p>The 0.3 <code>Runtime::register_module</code> checked for duplicates but the map insert still happened on some paths. Found by <code>test_registry.cpp</code> before any field build shipped. Closed by the registry carve-out.</p>
+<h3 id="ki-2-block-comment-nesting-closed-2022-05">KI-2 — block comment nesting (closed 2022-05)</h3>
+<p>The 2019 JS lexer stripped one level of nested <code>(* *)</code>. The TS port handles depth properly; issue #41 from the parser experiment is the same bug. Closed by the port, not by the original - the original still has it, and <code>experiments/parser/</code> is frozen.</p>
+<h3 id="ki-4-linkorder-locked-the-registry-on-failure-closed-2020-02">KI-4 — <code>linkOrder()</code> locked the registry on failure (closed 2020-02)</h3>
+<p>A failed link made repair-and-retry impossible without rebuilding the registry. Pinned by tests on both sides since. (Filed as KI-4 <em>after</em> KI-3 because the number was allocated from a list that was itself wrong; do not read order into this.)</p>
+<h3 id="d-117-off-by-one-line-positions-on-blank-lines-closed-2022-05">D-117 — off-by-one line positions on blank lines (closed 2022-05)</h3>
+<p>The JS parser filtered newline tokens after lexing, shifting reported lines. Fixed by the port, which never tokenizes newlines. The original still has it.</p>
+<h3 id="d-204-c-link-order-does-a-reverse-then-restabilise-detour-closed-2022-09-port-side">D-204 — C++ link order does a reverse-then-restabilise detour (closed 2022-09, port-side)</h3>
+<p>The C++ computes a post-order, reverses it, then restabilises against registration order. The port replaced this with a single stable drain producing identical output. The C++ is untouched: it shipped, it is tested, and &quot;identical output&quot; is a claim about tests we have, not about proofs we do not.</p>
+    <footer class="site-footer">
+      Legacy Runtime Manual 0.9.0-rc.1 · exported 2025-09-17 · repository
+      archived 2025-09-15 — no further updates.<br>
+      Published artifacts and their checksums:
+      <a href="../docs/downloads.html">Downloads</a>.
+      Where this manual and the code disagree, the code wins.
+    </footer>
+  </main>
+</div>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
