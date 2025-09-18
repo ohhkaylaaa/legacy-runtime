@@ -67,3 +67,7 @@ known to be wrong; see [known-issues.md](known-issues.md) KI-3.
 - [Known issues](known-issues.md)
 - [Restoration notes](restoration.md)
 - [Downloads](downloads.md)
+
+---
+
+**See also:** [contents](README.md) · [Historical background](history.md) · [Known issues](known-issues.md) · [Downloads](downloads.md)

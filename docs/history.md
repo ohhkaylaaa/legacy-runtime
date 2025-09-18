@@ -126,3 +126,7 @@ and the init wiring (D-320) are all still open. So is the six-error
 typecheck. Nobody picked them up.
 
 The port ships nothing. The tree stays as described above.
+
+---
+
+**See also:** [contents](README.md) · [Overview](overview.md) · [Release history](release-history.md) · [Restoration notes](restoration.md)

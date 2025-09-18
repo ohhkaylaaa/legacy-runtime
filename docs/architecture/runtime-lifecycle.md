@@ -90,3 +90,7 @@ should observe a start hook in a runtime whose key failed verification.
 The 0.5.x binaries enforce this ordering; the port's `initializeRuntime()`
 deliberately does not run recovery at all yet (D-320 is a symptom of
 that gap, not the whole of it).
+
+---
+
+**See also:** [contents](../README.md) · [Architecture](architecture.md) · [Module registry](module-registry.md) · [Symbols and recovery](../api/symbols-and-recovery.md)

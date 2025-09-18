@@ -86,3 +86,7 @@ the reference makes mismatch fatal inside `run_recovery()`; the port
 returns a boolean and leaves policy to the caller. Until migration §7
 answers it, port callers that ignore the return value are wrong in a way
 the reference could not be.
+
+---
+
+**See also:** [contents](../README.md) · [C++ → TypeScript](cpp-to-typescript.md) · [Known issues](../known-issues.md) · [Release history](../release-history.md)

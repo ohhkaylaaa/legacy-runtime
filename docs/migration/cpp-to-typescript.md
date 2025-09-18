@@ -101,3 +101,7 @@ step? See §7.
 3. Expression semantics for unknown identifiers (§5.3).
 4. Whether `ArchWord` should be `Uint8Array` or `number[]` (blocks
    D-310 in `compatibility/symbols.ts`; see reports/port-status-2023-01.md).
+
+---
+
+**See also:** [contents](../README.md) · [Compatibility matrix](compatibility-matrix.md) · [Known issues](../known-issues.md) · [Restoration notes](../restoration.md)

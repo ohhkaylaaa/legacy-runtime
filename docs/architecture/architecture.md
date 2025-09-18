@@ -94,3 +94,7 @@ adapter for; the promise was removed rather than implemented.
 2. The recovery seed and digest never rotate; see `recovery.hpp` for why.
 3. The C++ tree is the reference. Ports reconcile *toward* it unless a
    documented decision says otherwise.
+
+---
+
+**See also:** [contents](../README.md) · [Runtime lifecycle](runtime-lifecycle.md) · [Module registry](module-registry.md) · [Runtime API](../api/runtime-api.md)

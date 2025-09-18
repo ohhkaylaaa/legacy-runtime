@@ -20,7 +20,7 @@ catalogued in `docs/known-issues.md`.
 experiments/   2018-2019 prototypes (plain JS, node >= 8)
 legacy/        C++ runtime (0.3.1 -> 0.5.2 field builds), Makefile, tests
 restoration/   TypeScript port, status reports, source fragments
-docs/          manual: overview, architecture, migration, known issues
+docs/          manual — contents and reading order in docs/README.md
 releases/      frozen artifacts; checksums in docs/downloads.md
 scripts/       pack/verify tooling for the 0.9.0-rc.1 source package
 .github/       CI drafts, never enabled
@@ -42,20 +42,46 @@ on any node:
 node experiments/runtime-v1/prototype.js experiments/runtime-v1/manifest-prototype.json
 ```
 
-## Reading order
+## Documentation
 
-`docs/overview.md` → `docs/history.md` → `docs/known-issues.md`, then
-`docs/architecture/runtime-lifecycle.md` if you want the part three people
-argued about. The migration status lives in `docs/migration/cpp-to-typescript.md`
-and it disagrees with the defect count everywhere else; that disagreement
-is itself documented.
+The manual lives in [`docs/`](docs/) and reads directly on GitHub — start
+at **[docs/README.md](docs/README.md)** for the full table of contents
+and a suggested reading order. The short version, in order:
+
+1. [Overview](docs/overview.md) — what this is and where things live
+2. [Historical background](docs/history.md) — 2018 prototype to 2025 archive
+3. [Known issues](docs/known-issues.md) — the defect catalogue; the six
+   typecheck errors are catalogued there
+4. [Runtime lifecycle](docs/architecture/runtime-lifecycle.md) — the part
+   three people argued about
+5. [Restoration notes](docs/restoration.md) — how the port was done and
+   where it stopped
+6. [Migration status](docs/migration/cpp-to-typescript.md) — disagrees
+   with the defect count everywhere else; that disagreement is itself
+   documented
+
+Reference pages: [architecture](docs/architecture/architecture.md),
+[module registry](docs/architecture/module-registry.md),
+[runtime API](docs/api/runtime-api.md),
+[symbols and recovery](docs/api/symbols-and-recovery.md),
+[release history](docs/release-history.md), and the
+[compatibility matrix](docs/migration/compatibility-matrix.md).
 
 ## Artifacts
 
-`releases/README.md` lists what is published and `docs/downloads.md` has
-the checksums. The `artifact-0x3cI0-n8It7s-3dde9.zip` package (0.9.0-rc.1)
-is the one worth unpacking: full port tree, full legacy tree, per-file
-manifest, and the packaging-time recovery log.
+[`releases/README.md`](releases/README.md) lists what is published, and
+[`docs/downloads.md`](docs/downloads.md) is the catalogue: exact
+filenames, byte sizes, SHA-256 checksums, and a direct download link for
+each file under `releases/artifacts/`. Fetch one, then verify it before
+trusting it:
+
+```powershell
+Get-FileHash -Algorithm SHA256 <file>   # compare against docs/downloads.md
+```
+
+The `artifact-0x3cI0-n8It7s-3dde9.zip` package (0.9.0-rc.1) is the one
+worth unpacking: full port tree, full legacy tree, per-file manifest,
+and the packaging-time recovery log.
 
 ## License
 

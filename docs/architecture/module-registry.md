@@ -84,3 +84,7 @@ wild. One observed difference: the port rejects the experimental
 `version: v2` form that one 2019 prototype manifest used. That manifest
 was never converted and no copy survives in the tree; the rejection is
 believed correct.
+
+---
+
+**See also:** [contents](../README.md) · [Architecture](architecture.md) · [Runtime lifecycle](runtime-lifecycle.md) · [Runtime API](../api/runtime-api.md)

@@ -170,3 +170,7 @@ tree.
 | `UnknownTargetError` | `ArchitectureAbstraction` | target not in `ABI_TABLE` |
 | `LinkOrderError` | `ModuleRegistry.linkOrder()` | unresolved requirement, cycle, or double-lock; carries the diagnostics |
 | `LexError` | lexer (caught by `parse`) | unrecoverable lexical error; becomes a diagnostic |
+
+---
+
+**See also:** [contents](../README.md) · [Symbols and recovery](symbols-and-recovery.md) · [Runtime lifecycle](../architecture/runtime-lifecycle.md) · [Known issues](../known-issues.md)

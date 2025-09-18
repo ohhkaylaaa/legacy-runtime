@@ -120,3 +120,7 @@ registration order. The port replaced this with a single stable drain
 producing identical output. The C++ is untouched: it shipped, it is
 tested, and "identical output" is a claim about tests we have, not about
 proofs we do not.
+
+---
+
+**See also:** [contents](README.md) · [Restoration notes](restoration.md) · [Compatibility matrix](migration/compatibility-matrix.md) · [Symbols and recovery](api/symbols-and-recovery.md)

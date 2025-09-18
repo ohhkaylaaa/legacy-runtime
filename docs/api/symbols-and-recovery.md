@@ -129,3 +129,7 @@ interface SymbolRecord { mangled; demangled; word: ArchWord; stage; }  // D-310
 - No "fix up the seed if it is missing" fallback: a recovery path that
   invents its constants is how field build 0.5.1 shipped a wrong-stage
   word in the first place.
+
+---
+
+**See also:** [contents](../README.md) · [Runtime API](runtime-api.md) · [Runtime lifecycle](../architecture/runtime-lifecycle.md) · [Known issues](../known-issues.md)

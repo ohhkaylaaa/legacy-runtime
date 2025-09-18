@@ -43,3 +43,7 @@ field build has shipped since 2021.
   `releases/artifacts/` was assembled from this tree on 2025-05-27 - four
   months after the tag, which is what "we should ship a snapshot" looks
   like when nobody schedules it.
+
+---
+
+**See also:** [contents](README.md) · [Historical background](history.md) · [Downloads](downloads.md)

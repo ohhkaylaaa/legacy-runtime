@@ -95,3 +95,7 @@ the honest state as of the last commit of 2024-11.
 
 Items 1-3 are review-time. Item 4 is the missing week of work. Item 5
 is what this page is standing in for until someone does it.
+
+---
+
+**See also:** [contents](README.md) · [Known issues](known-issues.md) · [Runtime lifecycle](architecture/runtime-lifecycle.md) · [Migration status](migration/cpp-to-typescript.md)
