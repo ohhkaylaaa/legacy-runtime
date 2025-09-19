@@ -20,7 +20,7 @@ catalogued in `docs/known-issues.md`.
 experiments/   2018-2019 prototypes (plain JS, node >= 8)
 legacy/        C++ runtime (0.3.1 -> 0.5.2 field builds), Makefile, tests
 restoration/   TypeScript port, status reports, source fragments
-docs/          manual — contents and reading order in docs/README.md
+docs/          manual: contents and reading order in docs/README.md
 releases/      frozen artifacts; checksums in docs/downloads.md
 scripts/       pack/verify tooling for the 0.9.0-rc.1 source package
 .github/       CI drafts, never enabled
@@ -44,19 +44,19 @@ node experiments/runtime-v1/prototype.js experiments/runtime-v1/manifest-prototy
 
 ## Documentation
 
-The manual lives in [`docs/`](docs/) and reads directly on GitHub — start
+The manual lives in [`docs/`](docs/) and reads directly on GitHub. Start
 at **[docs/README.md](docs/README.md)** for the full table of contents
 and a suggested reading order. The short version, in order:
 
-1. [Overview](docs/overview.md) — what this is and where things live
-2. [Historical background](docs/history.md) — 2018 prototype to 2025 archive
-3. [Known issues](docs/known-issues.md) — the defect catalogue; the six
-   typecheck errors are catalogued there
-4. [Runtime lifecycle](docs/architecture/runtime-lifecycle.md) — the part
+1. [Overview](docs/overview.md): what this is and where things live
+2. [Historical background](docs/history.md): 2018 prototype to 2025 archive
+3. [Known issues](docs/known-issues.md): the defect catalogue, with the
+   six typecheck errors catalogued there
+4. [Runtime lifecycle](docs/architecture/runtime-lifecycle.md): the part
    three people argued about
-5. [Restoration notes](docs/restoration.md) — how the port was done and
+5. [Restoration notes](docs/restoration.md): how the port was done, and
    where it stopped
-6. [Migration status](docs/migration/cpp-to-typescript.md) — disagrees
+6. [Migration status](docs/migration/cpp-to-typescript.md): it disagrees
    with the defect count everywhere else; that disagreement is itself
    documented
 

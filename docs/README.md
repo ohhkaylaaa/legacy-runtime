@@ -1,30 +1,30 @@
 # Legacy Runtime — documentation contents
 
 The manual for this repository, version **0.9.0-rc.1**, frozen in
-September 2025. Thirteen pages, all plain Markdown, all readable here on
-GitHub — no site, no build step, no tooling required.
+September 2025. Thirteen pages of plain Markdown, readable here on
+GitHub. No site, no build step, no tooling required.
 
-Where this manual and the code disagree, the code wins — and the
+Where this manual and the code disagree, the code wins, and the
 disagreement is probably filed under [Known issues](known-issues.md).
 
 ## Reading order
 
 For anyone working through this tree from scratch:
 
-1. [Overview](overview.md) — what the runtime is and where things live
-2. [Historical background](history.md) — 2018 prototype to 2025 archive
-3. [Known issues](known-issues.md) — open defects and stale status claims
-4. [Runtime lifecycle](architecture/runtime-lifecycle.md) — one boot,
+1. [Overview](overview.md): what the runtime is and where things live
+2. [Historical background](history.md): 2018 prototype to 2025 archive
+3. [Known issues](known-issues.md): open defects and stale status claims
+4. [Runtime lifecycle](architecture/runtime-lifecycle.md): one boot,
    stage by stage, including the recovery pipeline
-5. [Restoration notes](restoration.md) — how the port was done, and
-   where it stopped
-6. [Migration status](migration/cpp-to-typescript.md) — what is left,
-   and what is deliberately not being done
+5. [Restoration notes](restoration.md): how the port was done, and where
+   it stopped
+6. [Migration status](migration/cpp-to-typescript.md): what is left, and
+   what is deliberately not being done
 
 After that, take the [release history](release-history.md) for dates,
 [Downloads](downloads.md) to fetch and verify the published artifacts,
-and the two architecture pages — [Architecture](architecture/architecture.md)
-and [Module registry](architecture/module-registry.md) — as reference.
+and the two architecture pages ([Architecture](architecture/architecture.md),
+[Module registry](architecture/module-registry.md)) as reference.
 
 ## Contents
 
@@ -69,8 +69,8 @@ and [Module registry](architecture/module-registry.md) — as reference.
 ## Fetching and verifying artifacts
 
 Published files live in [`../releases/artifacts/`](../releases/artifacts/).
-The catalogue — filenames, byte sizes, SHA-256 checksums, and what each
-package contains — is [Downloads](downloads.md); the prose version is
+The catalogue (filenames, byte sizes, SHA-256 checksums, and what each
+package contains) is [Downloads](downloads.md); the prose version is
 [`../releases/README.md`](../releases/README.md).
 
 Verify before you trust one:
